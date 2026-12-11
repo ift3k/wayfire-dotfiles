@@ -1,0 +1,131 @@
+* {
+    border: none;
+    border-radius: 0;
+    font-family: "Ubuntu", "FontAwesome", "Cantarell", sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+window#waybar {
+    background-color: transparent;
+    color: #ffffff;
+}
+
+tooltip {
+    background-color: rgba(18, 20, 30, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 10px;
+    padding: 8px;
+}
+
+tooltip label {
+    font-family: "Ubuntu Mono", monospace;
+    font-size: 14px;
+    color: #ffffff;
+}
+
+#workspaces,
+#custom-cava,
+#clock,
+#custom-netspeed,
+#pulseaudio,
+#custom-brightness,
+#custom-power {
+    background-color: rgba(18, 20, 30, 0.62);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 16px;
+    margin: 4px 2px;
+    padding: 0 14px;
+    transition: background-color 0.15s ease-in-out;
+}
+
+#workspaces {
+    margin-left: 8px;
+    padding: 0 8px;
+}
+
+#custom-ws1,
+#custom-ws2,
+#custom-ws3,
+#custom-ws4,
+#custom-ws5,
+#custom-ws6 {
+    padding: 0 7px;
+    margin: 3px 2px;
+    border-radius: 12px;
+    transition: all 0.15s ease-in-out;
+}
+
+#custom-ws1 { color: #38bdf8; }
+#custom-ws2 { color: #4ade80; }
+#custom-ws3 { color: #facc15; }
+#custom-ws4 { color: #f472b6; }
+#custom-ws5 { color: #a78bfa; }
+#custom-ws6 { color: #fb7185; }
+
+#custom-ws1.active { background-color: rgba(56, 189, 248, 0.25); padding: 0 11px; }
+#custom-ws2.active { background-color: rgba(74, 222, 128, 0.25); padding: 0 11px; }
+#custom-ws3.active { background-color: rgba(250, 204, 21, 0.25); padding: 0 11px; }
+#custom-ws4.active { background-color: rgba(244, 114, 182, 0.25); padding: 0 11px; }
+#custom-ws5.active { background-color: rgba(167, 139, 250, 0.25); padding: 0 11px; }
+#custom-ws6.active { background-color: rgba(251, 113, 133, 0.25); padding: 0 11px; }
+
+#custom-ws1:hover,
+#custom-ws2:hover,
+#custom-ws3:hover,
+#custom-ws4:hover,
+#custom-ws5:hover,
+#custom-ws6:hover {
+    background-color: rgba(255, 255, 255, 0.18);
+}
+
+#custom-cava {
+    padding: 0 10px;
+    font-family: "Ubuntu Mono", monospace;
+    font-size: 8px;
+    letter-spacing: 1px;
+}
+
+#custom-cava.idle {
+    min-width: 0;
+    padding: 0;
+    margin: 0;
+    border: none;
+    background-color: transparent;
+}
+
+#clock {
+    color: #c084fc;
+}
+
+#custom-netspeed {
+    padding: 0 12px;
+}
+
+#pulseaudio {
+    color: #fb923c;
+}
+
+#pulseaudio.muted {
+    color: #f87171;
+}
+
+#custom-brightness {
+    color: #facc15;
+}
+
+#custom-power {
+    color: #fb7185;
+    margin-right: 8px;
+    padding: 0 14px;
+    font-size: 16px;
+}
+
+#workspaces:hover,
+#clock:hover,
+#custom-netspeed:hover,
+#pulseaudio:hover,
+#custom-brightness:hover,
+#custom-power:hover {
+    background-color: rgba(38, 42, 62, 0.85);
+}

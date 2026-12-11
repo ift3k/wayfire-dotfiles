@@ -1,0 +1,33 @@
+/* Vivid colorful window control buttons for GTK4 / libadwaita (Nautilus, etc.) */
+windowcontrols > button.minimize {
+    color: #facc15;
+    background-color: rgba(250, 204, 21, 0.16);
+    border-radius: 999px;
+    margin: 4px 3px;
+}
+windowcontrols > button.minimize:hover {
+    background-color: rgba(250, 204, 21, 0.34);
+    color: #fef08a;
+}
+
+windowcontrols > button.maximize {
+    color: #4ade80;
+    background-color: rgba(74, 222, 128, 0.16);
+    border-radius: 999px;
+    margin: 4px 3px;
+}
+windowcontrols > button.maximize:hover {
+    background-color: rgba(74, 222, 128, 0.34);
+    color: #bbf7d0;
+}
+
+windowcontrols > button.close {
+    color: #fb7185;
+    background-color: rgba(251, 113, 133, 0.20);
+    border-radius: 999px;
+    margin: 4px 3px;
+}
+windowcontrols > button.close:hover {
+    background-color: rgba(251, 113, 133, 0.42);
+    color: #ffe4e6;
+}

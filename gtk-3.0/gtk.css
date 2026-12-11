@@ -1,0 +1,39 @@
+/* Vivid colorful window control buttons for GTK3 apps */
+headerbar button.titlebutton.minimize,
+.titlebar button.titlebutton.minimize {
+    color: #facc15;
+    background-color: rgba(250, 204, 21, 0.16);
+    border-radius: 999px;
+    margin: 4px 3px;
+}
+headerbar button.titlebutton.minimize:hover,
+.titlebar button.titlebutton.minimize:hover {
+    background-color: rgba(250, 204, 21, 0.34);
+    color: #fef08a;
+}
+
+headerbar button.titlebutton.maximize,
+.titlebar button.titlebutton.maximize {
+    color: #4ade80;
+    background-color: rgba(74, 222, 128, 0.16);
+    border-radius: 999px;
+    margin: 4px 3px;
+}
+headerbar button.titlebutton.maximize:hover,
+.titlebar button.titlebutton.maximize:hover {
+    background-color: rgba(74, 222, 128, 0.34);
+    color: #bbf7d0;
+}
+
+headerbar button.titlebutton.close,
+.titlebar button.titlebutton.close {
+    color: #fb7185;
+    background-color: rgba(251, 113, 133, 0.20);
+    border-radius: 999px;
+    margin: 4px 3px;
+}
+headerbar button.titlebutton.close:hover,
+.titlebar button.titlebutton.close:hover {
+    background-color: rgba(251, 113, 133, 0.42);
+    color: #ffe4e6;
+}

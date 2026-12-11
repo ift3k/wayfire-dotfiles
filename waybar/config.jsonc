@@ -1,0 +1,129 @@
+{
+    "layer": "top",
+    "position": "top",
+    "height": 34,
+    "spacing": 6,
+
+    "modules-left": [
+        "group/workspaces",
+        "custom/cava"
+    ],
+    "modules-center": [
+        "clock"
+    ],
+    "modules-right": [
+        "custom/netspeed",
+        "pulseaudio",
+        "custom/brightness",
+        "custom/power"
+    ],
+
+    "group/workspaces": {
+        "orientation": "horizontal",
+        "modules": [
+            "custom/ws1",
+            "custom/ws2",
+            "custom/ws3",
+            "custom/ws4",
+            "custom/ws5",
+            "custom/ws6"
+        ]
+    },
+
+    "custom/ws1": {
+        "format": "{}",
+        "return-type": "json",
+        "exec": "~/.config/waybar/scripts/wayfire_ws.py 1",
+        "on-click": "~/.config/waybar/scripts/switch_ws.py 1",
+        "tooltip": true
+    },
+    "custom/ws2": {
+        "format": "{}",
+        "return-type": "json",
+        "exec": "~/.config/waybar/scripts/wayfire_ws.py 2",
+        "on-click": "~/.config/waybar/scripts/switch_ws.py 2",
+        "tooltip": true
+    },
+    "custom/ws3": {
+        "format": "{}",
+        "return-type": "json",
+        "exec": "~/.config/waybar/scripts/wayfire_ws.py 3",
+        "on-click": "~/.config/waybar/scripts/switch_ws.py 3",
+        "tooltip": true
+    },
+    "custom/ws4": {
+        "format": "{}",
+        "return-type": "json",
+        "exec": "~/.config/waybar/scripts/wayfire_ws.py 4",
+        "on-click": "~/.config/waybar/scripts/switch_ws.py 4",
+        "tooltip": true
+    },
+    "custom/ws5": {
+        "format": "{}",
+        "return-type": "json",
+        "exec": "~/.config/waybar/scripts/wayfire_ws.py 5",
+        "on-click": "~/.config/waybar/scripts/switch_ws.py 5",
+        "tooltip": true
+    },
+    "custom/ws6": {
+        "format": "{}",
+        "return-type": "json",
+        "exec": "~/.config/waybar/scripts/wayfire_ws.py 6",
+        "on-click": "~/.config/waybar/scripts/switch_ws.py 6",
+        "tooltip": true
+    },
+
+    "custom/cava": {
+        "format": "{}",
+        "return-type": "json",
+        "exec": "~/.config/waybar/scripts/cava_waybar.py",
+        "tooltip": false
+    },
+
+    "clock": {
+        "format": "  {:%a %b %d  %H:%M}",
+        "tooltip-format": "<tt>{calendar}</tt>",
+        "on-click": "gtk-launch google-calendar.desktop"
+    },
+
+    "custom/netspeed": {
+        "format": "{}",
+        "return-type": "json",
+        "exec": "~/.config/waybar/scripts/net_speed.py",
+        "tooltip": true,
+        "on-click": "nm-connection-editor"
+    },
+
+    "pulseaudio": {
+        "format": "{icon} {volume}%",
+        "format-bluetooth": "{icon} {volume}%",
+        "format-muted": " MUTE",
+        "format-icons": {
+            "headphone": "",
+            "headset": "",
+            "default": ["", "", ""]
+        },
+        "on-click": "pavucontrol",
+        "on-click-right": "~/.config/waybar/scripts/audio_menu.sh",
+        "on-click-middle": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
+        "tooltip-format": "{desc} ({volume}%)\nLeft-click: Volume & Speaker/Headphone panel\nRight-click: Quick output switcher\nMiddle-click: Mute"
+    },
+
+    "custom/brightness": {
+        "format": "{}",
+        "return-type": "json",
+        "exec": "~/.config/waybar/scripts/brightness.sh get",
+        "interval": 30,
+        "signal": 9,
+        "on-click": "~/.config/waybar/scripts/brightness.sh menu",
+        "on-scroll-up": "~/.config/waybar/scripts/brightness.sh up",
+        "on-scroll-down": "~/.config/waybar/scripts/brightness.sh down",
+        "tooltip": true
+    },
+
+    "custom/power": {
+        "format": "",
+        "tooltip": "Power Menu",
+        "on-click": "~/.config/waybar/scripts/power_menu.sh"
+    }
+}
