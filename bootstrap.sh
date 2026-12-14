@@ -111,7 +111,6 @@ if [[ "$SKIP_MIRROR" -eq 0 ]]; then
       log "Parrot OS detected — benchmarking Parrot mirrors..."
       PARROT_MIRRORS=(
         "https://deb.parrot.sh/parrot"
-        "https://mirror.parrot.sh/mirrors/parrot"
         "https://ftp.halifax.rwth-aachen.de/parrotsec"
         "https://mirrors.ocf.berkeley.edu/parrot"
         "https://mirror.0xem.ma/parrot"
@@ -119,10 +118,11 @@ if [[ "$SKIP_MIRROR" -eq 0 ]]; then
         "https://mirrors.tuna.tsinghua.edu.cn/parrot"
         "https://free.nchc.org.tw/parrot"
       )
+      PARROT_SUITE="${DISTRO_CODENAME:-lory}"
       BEST_MIRROR=""
       BEST_TIME="999"
       for m in "${PARROT_MIRRORS[@]}"; do
-        t="$(curl -o /dev/null -sS --max-time 4 -w '%{time_total}' "${m}/dists/lory/Release" 2>/dev/null || echo "999")"
+        t="$(curl -fsSL -o /dev/null --max-time 4 -w '%{time_total}' "${m}/dists/${PARROT_SUITE}/Release" 2>/dev/null || echo "999")"
         if awk -v a="$t" -v b="$BEST_TIME" 'BEGIN{exit !(a < b)}'; then
           BEST_TIME="$t"
           BEST_MIRROR="$m"
@@ -311,24 +311,23 @@ EOF
     fi
   fi
 
-  # Super Productivity (latest GitHub .deb)
+  # Super Productivity (direct latest .deb — avoids GitHub API rate limits)
   if ! command -v superproductivity >/dev/null 2>&1; then
     log "Installing Super Productivity..."
-    SP_URL="$(curl -fsSL https://api.github.com/repos/johannesjo/super-productivity/releases/latest \
-      | jq -r '.assets[] | select(.name | test("amd64\\.deb$")) | .browser_download_url' | head -n 1 || true)"
-    if [[ -n "$SP_URL" ]] && curl -fsSL -o "$TMP_DEB_DIR/superproductivity.deb" "$SP_URL"; then
+    SP_URL="https://github.com/johannesjo/super-productivity/releases/latest/download/superProductivity-amd64.deb"
+    if curl -fsSL -o "$TMP_DEB_DIR/superproductivity.deb" "$SP_URL"; then
       sudo apt-get install -y "$TMP_DEB_DIR/superproductivity.deb" || sudo apt-get -f install -y
     else
       warn "Super Productivity .deb download failed."
     fi
   fi
 
-  # RustDesk (latest GitHub x86_64 .deb)
+  # RustDesk (resolve latest tag via redirect — avoids GitHub API rate limits)
   if ! command -v rustdesk >/dev/null 2>&1; then
     log "Installing RustDesk..."
-    RD_URL="$(curl -fsSL https://api.github.com/repos/rustdesk/rustdesk/releases/latest \
-      | jq -r '.assets[] | select(.name | test("x86_64\\.deb$")) | .browser_download_url' | head -n 1 || true)"
-    if [[ -n "$RD_URL" ]] && curl -fsSL -o "$TMP_DEB_DIR/rustdesk.deb" "$RD_URL"; then
+    RD_TAG="$(curl -fsSLI -o /dev/null -w '%{url_effective}' https://github.com/rustdesk/rustdesk/releases/latest | awk -F/ '{print $NF}' || true)"
+    RD_URL="https://github.com/rustdesk/rustdesk/releases/download/${RD_TAG}/rustdesk-${RD_TAG}-x86_64.deb"
+    if [[ -n "$RD_TAG" ]] && curl -fsSL -o "$TMP_DEB_DIR/rustdesk.deb" "$RD_URL"; then
       sudo apt-get install -y "$TMP_DEB_DIR/rustdesk.deb" || sudo apt-get -f install -y
     else
       warn "RustDesk .deb download failed."
