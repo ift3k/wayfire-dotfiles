@@ -13,6 +13,34 @@
 
 ---
 
+## ⚡ One-Command Fresh Install Bootstrap (Debian / Parrot OS 7.5 / Ubuntu)
+
+Run directly on a fresh Debian-based install:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/ift3k/wayfire-dotfiles/main/bootstrap.sh | bash
+```
+
+Or clone and run:
+
+```bash
+git clone https://github.com/ift3k/wayfire-dotfiles.git ~/wayfire-dotfiles
+cd ~/wayfire-dotfiles && ./bootstrap.sh
+```
+
+**What `bootstrap.sh` automates:**
+1. **APT, Synaptic & Fastest Mirror:** Installs `synaptic` + `netselect-apt`, benchmarks nearest Parrot/Debian mirror, updates & upgrades.
+2. **Wayfire Core & Dotfiles:** Installs `wayfire`, `seatd`, `waybar`, `foot`, `kitty`, `fuzzel`, `rofi`, `xwayland`, `xdg-desktop-portal-wlr`, `pipewire`, `wireplumber`, `network-manager`, `wl-clipboard`, `grim`, `slurp`, `dolphin`, and deploys all dotfiles.
+3. **Permissions, TTY1 Auto-Start & Java Fix:** Adds user to `seat,video`, enables `seatd`, sets TTY1 `exec dbus-run-session wayfire` in `~/.profile` (no GDM/SDDM), adds `_JAVA_AWT_WM_NONREPARENTING=1` to `/etc/environment` for Burp Suite & Ghidra.
+4. **Apps:** Installs `git`, `wget`, `brave-browser`, `google-chrome-stable`, `dolphin`, `kitty`, `discord`, `superproductivity`, `rustdesk`, Antigravity CLI (`agy`), and Google Antigravity IDE.
+5. **Zero-Idle-RAM Daemons:** Switches `docker` and `libvirtd` to systemd socket activation; disables `ollama`, `cups`, `bluetooth`, and `ModemManager`.
+6. **RAM Speed & zram:** Configures `systemd-zram-generator` (`ram / 2`, `zstd`), appends `zswap.enabled=0` to GRUB, applies `vm.swappiness=100` & `vm.vfs_cache_pressure=50`, enables `tmp.mount` and `profile-sync-daemon` (`psd`).
+7. **Storage Caps & `uv`:** Sets minimal `zstd` initramfs (`MODULES=dep`), caps `journald` (100M/32M), caps Docker logs (`10m` x 3), and installs `uv`.
+
+Optional flags: `--skip-mirror`, `--skip-apps`, `--skip-tuning`.
+
+---
+
 ## 🧭 Architecture Overview
 
 ```mermaid
