@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# Debian -> Wayfire Complete Bootstrap & Tuning Script
+# Debian 13 (Trixie) -> Lean Wayfire Workstation Bootstrap & Tuning Script
 # Repo: https://github.com/ift3k/wayfire-dotfiles
 #
-# Usage (fresh install):
+# Usage (fresh Debian netinst, no DE):
 #   git clone https://github.com/ift3k/wayfire-dotfiles.git ~/wayfire-dotfiles
 #   cd ~/wayfire-dotfiles && ./bootstrap.sh
 #
@@ -11,24 +11,27 @@
 #   curl -fsSL https://raw.githubusercontent.com/ift3k/wayfire-dotfiles/main/bootstrap.sh | bash
 #
 # Optional flags:
-#   --skip-mirror   Skip mirror speed benchmarking / sources rewrite
+#   --skip-mirror   Skip netselect-apt mirror benchmarking
 #   --skip-apps     Skip third-party GUI apps (Brave, Chrome, Discord, etc.)
-#   --skip-tuning   Skip systemd socket activation, zram, sysctl, initramfs caps
+#   --skip-virt     Skip Docker & KVM/QEMU installation
+#   --skip-tuning   Skip zram, sysctl, initramfs, journald, and 15-day timer
 # ==============================================================================
 set -euo pipefail
 
 REPO_URL="https://github.com/ift3k/wayfire-dotfiles.git"
 SKIP_MIRROR=0
 SKIP_APPS=0
+SKIP_VIRT=0
 SKIP_TUNING=0
 
 for arg in "$@"; do
   case "$arg" in
     --skip-mirror) SKIP_MIRROR=1 ;;
     --skip-apps)   SKIP_APPS=1 ;;
+    --skip-virt)   SKIP_VIRT=1 ;;
     --skip-tuning) SKIP_TUNING=1 ;;
     -h|--help)
-      sed -n '2,18p' "$0"
+      sed -n '2,19p' "$0"
       exit 0
       ;;
     *)
@@ -92,10 +95,44 @@ unit_exists() {
   systemctl list-unit-files "$1" 2>/dev/null | awk '{print $1}' | grep -qx "$1"
 }
 
+# Helper: idempotently append KEY=VALUE to /etc/environment
+ensure_etc_env() {
+  local line="$1"
+  local key="${line%%=*}"
+  sudo touch /etc/environment
+  if grep -q "^${key}=" /etc/environment 2>/dev/null; then
+    sudo sed -i "s|^${key}=.*|${line}|" /etc/environment
+  else
+    echo "$line" | sudo tee -a /etc/environment >/dev/null
+  fi
+}
+
 # ==============================================================================
-# 1. APT, Synaptic & Fastest Mirror Selection
+# 1. Bloat Locks (APT Recommends & dpkg nodoc/nolocale) + Fastest Debian Mirror
 # ==============================================================================
-log "1/7: Setting up APT tools, Synaptic, and fastest mirror..."
+log "1/8: Locking APT/dpkg against bloat, installing Synaptic & fastest mirror..."
+
+sudo tee /etc/apt/apt.conf.d/99norecommends >/dev/null <<'EOF'
+APT::Install-Recommends "false";
+APT::Install-Suggests "false";
+EOF
+
+sudo tee /etc/dpkg/dpkg.cfg.d/01_nodoc >/dev/null <<'EOF'
+path-exclude=/usr/share/doc/*
+path-include=/usr/share/doc/*/copyright
+path-exclude=/usr/share/locale/*
+path-include=/usr/share/locale/en*
+path-include=/usr/share/locale/locale.alias
+EOF
+ok "Configured 99norecommends and 01_nodoc."
+
+# Ensure contrib, non-free, and non-free-firmware are enabled in existing sources
+if [[ -f /etc/apt/sources.list ]]; then
+  sudo sed -i -E 's/ main( contrib)?( non-free)?( non-free-firmware)?$/ main contrib non-free non-free-firmware/' /etc/apt/sources.list
+fi
+if [[ -f /etc/apt/sources.list.d/debian.sources ]]; then
+  sudo sed -i -E 's/^Components:.*$/Components: main contrib non-free non-free-firmware/' /etc/apt/sources.list.d/debian.sources
+fi
 
 sudo apt-get update
 apt_install_available \
@@ -117,7 +154,6 @@ if [[ "$SKIP_MIRROR" -eq 0 ]]; then
       warn "netselect-apt failed; keeping existing Debian sources."
     fi
     if [[ -s "$TMP_MIRROR_DIR/sources.list" ]]; then
-      # Ensure contrib, non-free, and non-free-firmware are enabled for Debian hardware support
       sed -i -E 's/ main( contrib)?( non-free)?( non-free-firmware)?$/ main contrib non-free non-free-firmware/' "$TMP_MIRROR_DIR/sources.list"
       [[ -f /etc/apt/sources.list ]] && sudo cp -a /etc/apt/sources.list "/etc/apt/sources.list.bak.$(date +%Y%m%d%H%M%S)"
       sudo cp "$TMP_MIRROR_DIR/sources.list" /etc/apt/sources.list
@@ -134,29 +170,30 @@ sudo apt-get update
 sudo apt-get full-upgrade -y
 
 # ==============================================================================
-# 2. Wayfire Core Packages & Desktop Customization Stack
+# 2. Wayfire Core Packages, GPU/Firmware, Audio, Portals & Dotfiles
 # ==============================================================================
-log "2/7: Installing Wayfire core packages, audio, networking, and portals..."
+log "2/8: Installing Wayfire stack, Mesa/firmware, PipeWire, portals, and Dolphin..."
 
 apt_install_available \
   wayfire wf-shell wcm \
   seatd \
   waybar foot kitty fuzzel rofi \
-  xwayland xdg-desktop-portal-wlr xdg-desktop-portal-gtk \
-  pipewire wireplumber pipewire-pulse pipewire-alsa pavucontrol \
+  xwayland xdg-desktop-portal xdg-desktop-portal-wlr xdg-desktop-portal-gtk \
+  pipewire wireplumber pipewire-pulse pipewire-alsa libspa-0.2-bluetooth pavucontrol \
   network-manager network-manager-gnome \
   wl-clipboard grim slurp \
   cava swaybg ddcutil mako-notifier \
   dolphin breeze-icon-theme qt6ct \
+  mesa-vulkan-drivers libgl1-mesa-dri firmware-linux-nonfree \
   fonts-font-awesome dbus-x11
 
-# Polkit agent fallback across Debian/Parrot/Ubuntu
-if apt-cache show policykit-1-gnome >/dev/null 2>&1; then
+# Polkit agent fallback
+if apt-cache show lxpolkit >/dev/null 2>&1; then
+  sudo apt-get install -y lxpolkit
+elif apt-cache show policykit-1-gnome >/dev/null 2>&1; then
   sudo apt-get install -y policykit-1-gnome
 elif apt-cache show polkit-kde-agent-1 >/dev/null 2>&1; then
   sudo apt-get install -y polkit-kde-agent-1
-elif apt-cache show lxpolkit >/dev/null 2>&1; then
-  sudo apt-get install -y lxpolkit
 fi
 
 log "Deploying Wayfire, Waybar, Rofi, GTK, and portal dotfiles..."
@@ -184,19 +221,26 @@ cp -a "$DOTFILES_DIR/environment.d/10-cursor.conf" "$HOME/.config/environment.d/
 chmod +x "$HOME/.config/wayfire/"*.sh "$HOME/.config/wayfire/"*.py "$HOME/.config/waybar/scripts/"* 2>/dev/null || true
 
 if command -v gsettings >/dev/null 2>&1; then
-  gsettings set org.gnome.desktop.interface cursor-theme 'Yaru' 2>/dev/null || true
+  gsettings set org.gnome.desktop.interface cursor-theme 'Adwaita' 2>/dev/null || true
   gsettings set org.gnome.desktop.interface cursor-size 24 2>/dev/null || true
 fi
 
 # ==============================================================================
-# 3. Permissions, TTY1 Auto-Start (No GDM/SDDM), & Java XWayland Fix
+# 3. Permissions, TTY1 Auto-Start (No GDM/SDDM), & Global Wayland/Java Env
 # ==============================================================================
-log "3/7: Configuring seatd, user groups, TTY1 Wayfire launch, and Java XWayland fix..."
+log "3/8: Configuring hardware groups, seatd, NetworkManager, TTY1 launch, and /etc/environment..."
 
-sudo usermod -aG seat,video "$USER"
-if unit_exists seatd.service; then
-  sudo systemctl enable --now seatd.service
-fi
+for grp in seat video render input; do
+  if getent group "$grp" >/dev/null 2>&1; then
+    sudo usermod -aG "$grp" "$USER"
+  fi
+done
+
+for svc in seatd.service NetworkManager.service; do
+  if unit_exists "$svc"; then
+    sudo systemctl enable --now "$svc" 2>/dev/null || sudo systemctl enable "$svc" 2>/dev/null || true
+  fi
+done
 
 TTY_MARKER="# >>> wayfire-tty1-autostart >>>"
 TTY_BLOCK='
@@ -217,18 +261,20 @@ for prof in "$HOME/.profile" "$HOME/.zprofile"; do
   fi
 done
 
-# Java XWayland fix for Burp Suite & Ghidra
-if ! grep -q '^_JAVA_AWT_WM_NONREPARENTING=1$' /etc/environment 2>/dev/null; then
-  echo '_JAVA_AWT_WM_NONREPARENTING=1' | sudo tee -a /etc/environment >/dev/null
-  ok "Added _JAVA_AWT_WM_NONREPARENTING=1 to /etc/environment"
-fi
+# Global Wayland & Java XWayland fix (Burp Suite / Ghidra)
+ensure_etc_env 'XDG_CURRENT_DESKTOP=Wayfire'
+ensure_etc_env 'XDG_SESSION_TYPE=wayland'
+ensure_etc_env 'MOZ_ENABLE_WAYLAND=1'
+ensure_etc_env 'QT_QPA_PLATFORM=wayland;xcb'
+ensure_etc_env '_JAVA_AWT_WM_NONREPARENTING=1'
+ok "Updated /etc/environment with Wayland + Java XWayland variables."
 
 # ==============================================================================
 # 4. Applications: Brave, Chrome, Discord, Super Productivity, RustDesk,
 #    Antigravity CLI (agy), Antigravity IDE
 # ==============================================================================
 if [[ "$SKIP_APPS" -eq 0 ]]; then
-  log "4/7: Installing browsers & desktop applications..."
+  log "4/8: Installing browsers & desktop applications..."
 
   sudo install -d -m 0755 /usr/share/keyrings
 
@@ -317,29 +363,43 @@ EOF
     fi
   fi
 else
-  log "4/7: Skipping apps (--skip-apps)."
+  log "4/8: Skipping apps (--skip-apps)."
 fi
 
 # ==============================================================================
-# 5. Zero-Idle-RAM Daemons (systemd Socket Activation)
+# 5. Docker, KVM/QEMU & Zero-Idle-RAM Daemons (systemd Socket Activation)
 # ==============================================================================
-if [[ "$SKIP_TUNING" -eq 0 ]]; then
-  log "5/7: Configuring zero-idle-RAM daemons (socket activation)..."
+if [[ "$SKIP_VIRT" -eq 0 ]]; then
+  log "5/8: Installing Docker & KVM/QEMU and switching both to socket activation..."
 
+  apt_install_available \
+    docker.io docker-compose \
+    qemu-system-x86 libvirt-daemon-system libvirt-clients virt-manager bridge-utils dnsmasq-base
+
+  for grp in docker libvirt kvm; do
+    if getent group "$grp" >/dev/null 2>&1; then
+      sudo usermod -aG "$grp" "$USER"
+    fi
+  done
+else
+  log "5/8: Skipping Docker & KVM/QEMU install (--skip-virt)."
+fi
+
+if [[ "$SKIP_TUNING" -eq 0 ]]; then
   # Docker -> socket activation
   if unit_exists docker.service; then
     sudo systemctl disable --now docker.service containerd.service 2>/dev/null || true
-    unit_exists docker.socket && sudo systemctl enable --now docker.socket
+    unit_exists docker.socket && sudo systemctl enable --now docker.socket 2>/dev/null || true
     ok "Docker switched to socket activation (0 MB idle)."
   fi
 
   # KVM / libvirt -> socket activation
   if unit_exists libvirtd.service; then
     sudo systemctl disable --now libvirtd.service 2>/dev/null || true
-    for sock in libvirtd.socket libvirtd-ro.socket; do
-      unit_exists "$sock" && sudo systemctl enable --now "$sock"
+    for sock in libvirtd.socket libvirtd-ro.socket libvirtd-admin.socket; do
+      unit_exists "$sock" && sudo systemctl enable --now "$sock" 2>/dev/null || true
     done
-    ok "libvirtd switched to socket activation."
+    ok "libvirtd switched to socket activation (0 MB idle)."
   fi
 
   # Disable unused AI & hardware services at boot
@@ -353,7 +413,7 @@ if [[ "$SKIP_TUNING" -eq 0 ]]; then
   # ============================================================================
   # 6. RAM Speed & zram Tuning
   # ============================================================================
-  log "6/7: Tuning zram, zswap, sysctl cache bias, tmpfs /tmp, and psd..."
+  log "6/8: Tuning zram (zstd), zswap, sysctl cache bias, tmpfs /tmp, and psd..."
 
   apt_install_available systemd-zram-generator profile-sync-daemon
 
@@ -361,6 +421,7 @@ if [[ "$SKIP_TUNING" -eq 0 ]]; then
 [zram0]
 zram-size = ram / 2
 compression-algorithm = zstd
+swap-priority = 100
 EOF
 
   # Disable zswap in GRUB so it does not compete with zram
@@ -370,36 +431,44 @@ EOF
       sudo sed -i 's/^GRUB_CMDLINE_LINUX="\([^"]*\)"/GRUB_CMDLINE_LINUX="\1 zswap.enabled=0"/' /etc/default/grub
       sudo sed -i 's/GRUB_CMDLINE_LINUX=" /GRUB_CMDLINE_LINUX="/' /etc/default/grub
       command -v update-grub >/dev/null 2>&1 && sudo update-grub
-      ok "Appended zswap.enabled=0 to GRUB_CMDLINE_LINUX"
+      ok "Appended zswap.enabled=0 to GRUB_CMDLINE_LINUX."
     fi
   fi
 
-  # Kernel cache bias
-  sudo tee /etc/sysctl.d/99-snappy.conf >/dev/null <<'EOF'
-vm.swappiness=100
-vm.vfs_cache_pressure=50
+  # Kernel cache bias & dirty-page tuning
+  sudo tee /etc/sysctl.d/99-workstation-snappy.conf >/dev/null <<'EOF'
+vm.swappiness = 100
+vm.vfs_cache_pressure = 50
+vm.dirty_background_ratio = 5
+vm.dirty_ratio = 10
 EOF
-  sudo sysctl --system >/dev/null
+  sudo sysctl --system >/dev/null 2>&1 || true
 
-  # Volatile /tmp in RAM
+  # Activate zram immediately if systemd is running
+  if [[ -d /run/systemd/system ]]; then
+    sudo systemctl daemon-reload
+    sudo systemctl start systemd-zram-setup@zram0.service 2>/dev/null || true
+  fi
+
+  # Volatile /tmp in RAM (Debian 13 defaults /tmp to tmpfs; ensure unit enabled if present)
   if [[ ! -f /etc/systemd/system/tmp.mount && -f /usr/share/systemd/tmp.mount ]]; then
     sudo cp /usr/share/systemd/tmp.mount /etc/systemd/system/tmp.mount
   fi
   if unit_exists tmp.mount; then
     sudo systemctl enable tmp.mount 2>/dev/null || true
-    ok "Enabled tmp.mount (active on reboot)."
   fi
 
   # profile-sync-daemon (keep browser profiles in tmpfs)
   if command -v psd >/dev/null 2>&1; then
-    systemctl --user enable psd.service 2>/dev/null || true
-    ok "Enabled profile-sync-daemon (psd) user service."
+    [[ -f "$HOME/.config/psd/psd.conf" ]] || psd >/dev/null 2>&1 || true
+    systemctl --user enable --now psd.service 2>/dev/null || systemctl --user enable psd.service 2>/dev/null || true
+    ok "Initialized and enabled profile-sync-daemon (psd)."
   fi
 
   # ============================================================================
   # 7. Boot, Log & Workload Storage Caps + uv
   # ============================================================================
-  log "7/7: Applying initramfs, journald, Docker log caps, and installing uv..."
+  log "7/8: Applying initramfs, journald, Docker log caps, and installing uv..."
 
   # Slim initrd.img
   if [[ -d /etc/initramfs-tools/conf.d ]]; then
@@ -416,10 +485,11 @@ EOF
   sudo tee /etc/systemd/journald.conf.d/00-limits.conf >/dev/null <<'EOF'
 [Journal]
 SystemMaxUse=100M
+SystemMaxFileSize=25M
 RuntimeMaxUse=32M
 EOF
-  sudo systemctl restart systemd-journald
-  ok "Capped journald (100M disk / 32M runtime)."
+  [[ -d /run/systemd/system ]] && sudo systemctl restart systemd-journald || true
+  ok "Capped journald (100M disk / 25M file / 32M runtime)."
 
   # Cap Docker container logs (merge safely if daemon.json exists)
   sudo mkdir -p /etc/docker
@@ -446,15 +516,79 @@ EOF
     curl -LsSf https://astral.sh/uv/install.sh | sh
     ok "Installed uv."
   fi
+
+  # ============================================================================
+  # 8. Automated 15-Day Maintenance Timer (systemd)
+  # ============================================================================
+  log "8/8: Installing 15-day automated maintenance systemd timer..."
+
+  sudo tee /usr/local/sbin/workstation-maintenance.sh >/dev/null <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+export DEBIAN_FRONTEND=noninteractive
+
+apt-get update
+apt-get full-upgrade -y
+apt-get autopurge -y
+apt-get clean
+
+journalctl --vacuum-size=50M
+
+if command -v docker >/dev/null 2>&1; then
+  docker builder prune --keep-storage=5GB -f 2>/dev/null || true
+  # Return Docker to 0 MB idle if socket-activated
+  if systemctl is-enabled --quiet docker.socket 2>/dev/null; then
+    systemctl stop docker.service containerd.service 2>/dev/null || true
+  fi
+fi
+EOF
+  sudo chmod 0755 /usr/local/sbin/workstation-maintenance.sh
+
+  sudo tee /etc/systemd/system/workstation-maintenance.service >/dev/null <<'EOF'
+[Unit]
+Description=15-day workstation APT, journald, and Docker cache maintenance
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/workstation-maintenance.sh
+Nice=19
+IOSchedulingClass=idle
+EOF
+
+  sudo tee /etc/systemd/system/workstation-maintenance.timer >/dev/null <<'EOF'
+[Unit]
+Description=Run workstation maintenance every 15 days
+
+[Timer]
+OnCalendar=*-*-1,16 04:00:00
+RandomizedDelaySec=1h
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+EOF
+
+  if [[ -d /run/systemd/system ]]; then
+    sudo systemctl daemon-reload
+    sudo systemctl enable --now workstation-maintenance.timer
+  else
+    sudo ln -sf /etc/systemd/system/workstation-maintenance.timer \
+      /etc/systemd/system/timers.target.wants/workstation-maintenance.timer 2>/dev/null || true
+  fi
+  ok "Scheduled workstation-maintenance.timer (1st & 16th of every month, Persistent=true)."
 else
-  log "5-7/7: Skipping system tuning (--skip-tuning)."
+  log "6-8/8: Skipping system tuning & maintenance timer (--skip-tuning)."
 fi
 
 log "Bootstrap complete!"
 cat <<'EOF'
 Next steps:
-  1. Reboot so seat/video groups, zram, zswap.enabled=0, tmp.mount, and _JAVA_AWT_WM_NONREPARENTING=1 take effect.
-  2. If a display manager (lightdm/gdm3/sddm) is installed and you want pure TTY1 auto-start, disable it:
-       sudo systemctl disable lightdm gdm3 sddm 2>/dev/null || true
-  3. Log in on TTY1 — Wayfire launches automatically via dbus-run-session.
+  1. Reboot so seat/video/render/input/docker/libvirt/kvm groups, zram, zswap.enabled=0, and /etc/environment take effect.
+  2. Log in on TTY1 — Wayfire launches automatically via dbus-run-session.
+  3. Verify after reboot:
+       free -m && zramctl && findmnt /tmp
+       systemctl list-timers workstation-maintenance.timer
+       ps aux | grep -E "dockerd|libvirtd"
 EOF

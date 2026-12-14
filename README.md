@@ -29,15 +29,16 @@ cd ~/wayfire-dotfiles && ./bootstrap.sh
 ```
 
 **What `bootstrap.sh` automates:**
-1. **APT, Synaptic & Fastest Mirror:** Installs `synaptic` + `netselect-apt`, benchmarks nearest Debian mirror (`main contrib non-free non-free-firmware`), updates & upgrades.
-2. **Wayfire Core & Dotfiles:** Installs `wayfire`, `seatd`, `waybar`, `foot`, `kitty`, `fuzzel`, `rofi`, `xwayland`, `xdg-desktop-portal-wlr`, `pipewire`, `wireplumber`, `network-manager`, `wl-clipboard`, `grim`, `slurp`, `dolphin`, and deploys all dotfiles.
-3. **Permissions, TTY1 Auto-Start & Java Fix:** Adds user to `seat,video`, enables `seatd`, sets TTY1 `exec dbus-run-session wayfire` in `~/.profile` (no GDM/SDDM), adds `_JAVA_AWT_WM_NONREPARENTING=1` to `/etc/environment` for Burp Suite & Ghidra.
+1. **Bloat Locks, APT, Synaptic & Fastest Mirror:** Writes `99norecommends` (`Install-Recommends/Suggests "false"`) + `01_nodoc`, enables `main contrib non-free non-free-firmware`, installs `synaptic` + `netselect-apt`, benchmarks nearest Debian mirror, updates & upgrades.
+2. **Wayfire Core, GPU/Firmware & Dotfiles:** Installs `wayfire`, `seatd`, `waybar`, `foot`, `kitty`, `fuzzel`, `rofi`, `xwayland`, `xdg-desktop-portal` + `-wlr` + `-gtk`, `pipewire`, `wireplumber`, `network-manager`, `wl-clipboard`, `grim`, `slurp`, `dolphin`, `mesa-vulkan-drivers`, `libgl1-mesa-dri`, `firmware-linux-nonfree`, and deploys all dotfiles.
+3. **Permissions, TTY1 Auto-Start & Global Env:** Adds user to `seat,video,render,input`, enables `seatd` & `NetworkManager`, sets TTY1 `exec dbus-run-session wayfire` in `~/.profile` (no GDM/SDDM), sets Wayland + `_JAVA_AWT_WM_NONREPARENTING=1` in `/etc/environment` for Burp Suite & Ghidra.
 4. **Apps:** Installs `git`, `wget`, `brave-browser`, `google-chrome-stable`, `dolphin`, `kitty`, `discord`, `superproductivity`, `rustdesk`, Antigravity CLI (`agy`), and Google Antigravity IDE.
-5. **Zero-Idle-RAM Daemons:** Switches `docker` and `libvirtd` to systemd socket activation; disables `ollama`, `cups`, `bluetooth`, and `ModemManager`.
-6. **RAM Speed & zram:** Configures `systemd-zram-generator` (`ram / 2`, `zstd`), appends `zswap.enabled=0` to GRUB, applies `vm.swappiness=100` & `vm.vfs_cache_pressure=50`, enables `tmp.mount` and `profile-sync-daemon` (`psd`).
-7. **Storage Caps & `uv`:** Sets minimal `zstd` initramfs (`MODULES=dep`), caps `journald` (100M/32M), caps Docker logs (`10m` x 3), and installs `uv`.
+5. **Docker, KVM/QEMU & Zero-Idle-RAM Daemons:** Installs `docker.io`, `docker-compose`, `qemu-system-x86`, `libvirt-*`, `virt-manager`, switches `docker` and `libvirtd` (`-ro`, `-admin`) to systemd socket activation; disables `ollama`, `cups`, `bluetooth`, and `ModemManager`.
+6. **RAM Speed & zram:** Configures `systemd-zram-generator` (`ram / 2`, `zstd`, `swap-priority = 100`), appends `zswap.enabled=0` to GRUB, applies `vm.swappiness=100`, `vm.vfs_cache_pressure=50`, `vm.dirty_background_ratio=5`, `vm.dirty_ratio=10`, enables `tmp.mount`, initializes & enables `profile-sync-daemon` (`psd`).
+7. **Storage Caps & `uv`:** Sets minimal `zstd` initramfs (`MODULES=dep`), caps `journald` (`100M`/`25M`/`32M`), caps Docker logs (`10m` x 3), and installs `uv`.
+8. **15-Day Automated Maintenance (`workstation-maintenance.timer`):** Runs `apt-get update && full-upgrade && autopurge && clean`, `journalctl --vacuum-size=50M`, and `docker builder prune --keep-storage=5GB` on the 1st and 16th of every month (`Persistent=true`), then stops `docker.service` back to 0 MB idle.
 
-Optional flags: `--skip-mirror`, `--skip-apps`, `--skip-tuning`.
+Optional flags: `--skip-mirror`, `--skip-apps`, `--skip-virt`, `--skip-tuning`.
 
 ---
 
