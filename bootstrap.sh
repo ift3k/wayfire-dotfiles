@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# Debian / Parrot OS / Ubuntu -> Wayfire Complete Bootstrap & Tuning Script
+# Debian -> Wayfire Complete Bootstrap & Tuning Script
 # Repo: https://github.com/ift3k/wayfire-dotfiles
 #
 # Usage (fresh install):
@@ -102,65 +102,31 @@ apt_install_available \
   synaptic netselect-apt \
   git wget curl ca-certificates gnupg apt-transport-https lsb-release jq
 
-DISTRO_ID="$(. /etc/os-release && echo "${ID:-debian}")"
-DISTRO_CODENAME="$(. /etc/os-release && echo "${VERSION_CODENAME:-bookworm}")"
+DISTRO_CODENAME="$(. /etc/os-release && echo "${VERSION_CODENAME:-trixie}")"
 
 if [[ "$SKIP_MIRROR" -eq 0 ]]; then
-  case "$DISTRO_ID" in
-    parrot)
-      log "Parrot OS detected — benchmarking Parrot mirrors..."
-      PARROT_MIRRORS=(
-        "https://deb.parrot.sh/parrot"
-        "https://ftp.halifax.rwth-aachen.de/parrotsec"
-        "https://mirrors.ocf.berkeley.edu/parrot"
-        "https://mirror.0xem.ma/parrot"
-        "https://mirror.amberit.com.bd/parrotsec"
-        "https://mirrors.tuna.tsinghua.edu.cn/parrot"
-        "https://free.nchc.org.tw/parrot"
-      )
-      PARROT_SUITE="${DISTRO_CODENAME:-lory}"
-      BEST_MIRROR=""
-      BEST_TIME="999"
-      for m in "${PARROT_MIRRORS[@]}"; do
-        t="$(curl -fsSL -o /dev/null --max-time 4 -w '%{time_total}' "${m}/dists/${PARROT_SUITE}/Release" 2>/dev/null || echo "999")"
-        if awk -v a="$t" -v b="$BEST_TIME" 'BEGIN{exit !(a < b)}'; then
-          BEST_TIME="$t"
-          BEST_MIRROR="$m"
-        fi
-      done
-      if [[ -n "$BEST_MIRROR" && "$BEST_TIME" != "999" ]]; then
-        ok "Fastest Parrot mirror: $BEST_MIRROR (${BEST_TIME}s)"
-        if [[ -f /etc/apt/sources.list.d/parrot.list ]]; then
-          sudo cp -a /etc/apt/sources.list.d/parrot.list "/etc/apt/sources.list.d/parrot.list.bak.$(date +%Y%m%d%H%M%S)"
-          sudo sed -i -E "s|https?://[^/]+/parrot(sec)?|${BEST_MIRROR}|g" /etc/apt/sources.list.d/parrot.list
-        fi
-      else
-        warn "Mirror benchmark failed; keeping existing Parrot sources."
-      fi
-      ;;
-    debian)
-      if command -v netselect-apt >/dev/null 2>&1; then
-        log "Debian detected — running netselect-apt for fastest mirror..."
-        TMP_MIRROR_DIR="$(mktemp -d)"
-        if (cd "$TMP_MIRROR_DIR" && sudo netselect-apt -n -c "$(curl -s --max-time 3 https://ipapi.co/country/ 2>/dev/null || echo '')" "$DISTRO_CODENAME" 2>/dev/null || sudo netselect-apt -n "$DISTRO_CODENAME"); then
-          if [[ -s "$TMP_MIRROR_DIR/sources.list" ]]; then
-            [[ -f /etc/apt/sources.list ]] && sudo cp -a /etc/apt/sources.list "/etc/apt/sources.list.bak.$(date +%Y%m%d%H%M%S)"
-            sudo cp "$TMP_MIRROR_DIR/sources.list" /etc/apt/sources.list
-            ok "Updated /etc/apt/sources.list with fastest Debian mirror."
-          fi
-        else
-          warn "netselect-apt failed; keeping current Debian sources."
-        fi
-        rm -rf "$TMP_MIRROR_DIR"
-      fi
-      ;;
-    ubuntu)
-      log "Ubuntu detected — keeping system mirror (or configure via Software & Updates)."
-      ;;
-    *)
-      warn "Unrecognized distro ($DISTRO_ID) — keeping existing APT sources."
-      ;;
-  esac
+  if command -v netselect-apt >/dev/null 2>&1; then
+    log "Benchmarking fastest Debian mirror ($DISTRO_CODENAME)..."
+    TMP_MIRROR_DIR="$(mktemp -d)"
+    COUNTRY_CODE="$(curl -fsSL --max-time 3 https://ipapi.co/country/ 2>/dev/null || true)"
+    if [[ -n "$COUNTRY_CODE" ]] && (cd "$TMP_MIRROR_DIR" && sudo netselect-apt -n -c "$COUNTRY_CODE" "$DISTRO_CODENAME"); then
+      :
+    elif (cd "$TMP_MIRROR_DIR" && sudo netselect-apt -n "$DISTRO_CODENAME"); then
+      :
+    else
+      warn "netselect-apt failed; keeping existing Debian sources."
+    fi
+    if [[ -s "$TMP_MIRROR_DIR/sources.list" ]]; then
+      # Ensure contrib, non-free, and non-free-firmware are enabled for Debian hardware support
+      sed -i -E 's/ main( contrib)?( non-free)?( non-free-firmware)?$/ main contrib non-free non-free-firmware/' "$TMP_MIRROR_DIR/sources.list"
+      [[ -f /etc/apt/sources.list ]] && sudo cp -a /etc/apt/sources.list "/etc/apt/sources.list.bak.$(date +%Y%m%d%H%M%S)"
+      sudo cp "$TMP_MIRROR_DIR/sources.list" /etc/apt/sources.list
+      ok "Updated /etc/apt/sources.list with fastest Debian mirror."
+    fi
+    rm -rf "$TMP_MIRROR_DIR"
+  else
+    warn "netselect-apt not available; keeping existing Debian sources."
+  fi
 fi
 
 log "Updating and upgrading system packages..."

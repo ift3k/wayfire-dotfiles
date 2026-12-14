@@ -13,9 +13,9 @@
 
 ---
 
-## ⚡ One-Command Fresh Install Bootstrap (Debian / Parrot OS 7.5 / Ubuntu)
+## ⚡ One-Command Fresh Install Bootstrap (Debian)
 
-Run directly on a fresh Debian-based install:
+Run directly on a fresh Debian install:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/ift3k/wayfire-dotfiles/main/bootstrap.sh | bash
@@ -29,7 +29,7 @@ cd ~/wayfire-dotfiles && ./bootstrap.sh
 ```
 
 **What `bootstrap.sh` automates:**
-1. **APT, Synaptic & Fastest Mirror:** Installs `synaptic` + `netselect-apt`, benchmarks nearest Parrot/Debian mirror, updates & upgrades.
+1. **APT, Synaptic & Fastest Mirror:** Installs `synaptic` + `netselect-apt`, benchmarks nearest Debian mirror (`main contrib non-free non-free-firmware`), updates & upgrades.
 2. **Wayfire Core & Dotfiles:** Installs `wayfire`, `seatd`, `waybar`, `foot`, `kitty`, `fuzzel`, `rofi`, `xwayland`, `xdg-desktop-portal-wlr`, `pipewire`, `wireplumber`, `network-manager`, `wl-clipboard`, `grim`, `slurp`, `dolphin`, and deploys all dotfiles.
 3. **Permissions, TTY1 Auto-Start & Java Fix:** Adds user to `seat,video`, enables `seatd`, sets TTY1 `exec dbus-run-session wayfire` in `~/.profile` (no GDM/SDDM), adds `_JAVA_AWT_WM_NONREPARENTING=1` to `/etc/environment` for Burp Suite & Ghidra.
 4. **Apps:** Installs `git`, `wget`, `brave-browser`, `google-chrome-stable`, `dolphin`, `kitty`, `discord`, `superproductivity`, `rustdesk`, Antigravity CLI (`agy`), and Google Antigravity IDE.
