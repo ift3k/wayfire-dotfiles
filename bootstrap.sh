@@ -249,7 +249,9 @@ apt_install_available \
   network-manager network-manager-gnome \
   wl-clipboard grim slurp \
   cava swaybg swaylock swayidle ddcutil wlr-randr mako-notifier \
-  dolphin breeze-icon-theme adwaita-icon-theme qt6ct \
+  thunar thunar-archive-plugin xarchiver gvfs gvfs-backends tumbler \
+  unzip zip 7zip zstd xz-utils unrar-free \
+  font-manager adwaita-icon-theme qt6-wayland \
   mesa-vulkan-drivers libgl1-mesa-dri firmware-linux-nonfree \
   fonts-font-awesome dbus-x11
 

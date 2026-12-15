@@ -37,3 +37,31 @@ headerbar button.titlebutton.close:hover,
     background-color: rgba(251, 113, 133, 0.42);
     color: #ffe4e6;
 }
+
+/* Frosted glass styling for Thunar file manager (pairs with Wayfire Kawase blur) */
+window.thunar,
+window.thunar paned,
+window.thunar .standard-view,
+window.thunar .standard-view .view,
+window.thunar treeview.view,
+window.thunar iconview.view {
+    background-color: rgba(14, 16, 28, 0.72);
+    color: #f8fafc;
+}
+window.thunar .sidebar,
+window.thunar .sidebar treeview.view {
+    background-color: rgba(10, 12, 22, 0.78);
+    color: #e2e8f0;
+}
+window.thunar .standard-view .view:selected,
+window.thunar treeview.view:selected,
+window.thunar iconview.view:selected {
+    background-color: rgba(56, 189, 248, 0.32);
+    color: #ffffff;
+}
+window.thunar toolbar,
+window.thunar menubar,
+window.thunar statusbar {
+    background-color: rgba(10, 12, 22, 0.82);
+    color: #e2e8f0;
+}
