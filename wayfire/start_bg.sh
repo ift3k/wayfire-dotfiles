@@ -1,6 +1,6 @@
 #!/bin/bash
 CACHE="$HOME/.cache/current_wallpaper"
-DEFAULT="/home/ifte/.local/share/backgrounds/2026-06-17-14-50-14-Courtside-Sunset.png"
+DEFAULT="$HOME/.local/share/backgrounds/default.png"
 
 img="$DEFAULT"
 if [ -f "$CACHE" ]; then
