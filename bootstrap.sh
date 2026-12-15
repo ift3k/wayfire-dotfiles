@@ -214,10 +214,16 @@ if [[ "$SKIP_MIRROR" -eq 0 ]]; then
       warn "netselect-apt failed; keeping existing Debian sources."
     fi
     if [[ -s "$TMP_MIRROR_DIR/sources.list" ]]; then
-      sed -i -E 's/ main( contrib)?( non-free)?( non-free-firmware)?$/ main contrib non-free non-free-firmware/' "$TMP_MIRROR_DIR/sources.list"
-      [[ -f /etc/apt/sources.list ]] && sudo cp -a /etc/apt/sources.list "/etc/apt/sources.list.bak.$(date +%Y%m%d%H%M%S)"
-      sudo cp "$TMP_MIRROR_DIR/sources.list" /etc/apt/sources.list
-      ok "Updated /etc/apt/sources.list with fastest Debian mirror."
+      BEST_MIRROR_URL="$(awk '/^deb / {print $2; exit}' "$TMP_MIRROR_DIR/sources.list")"
+      if [[ -n "$BEST_MIRROR_URL" ]]; then
+        [[ -f /etc/apt/sources.list ]] && sudo cp -a /etc/apt/sources.list "/etc/apt/sources.list.bak.$(date +%Y%m%d%H%M%S)"
+        sudo tee /etc/apt/sources.list >/dev/null <<EOF
+deb ${BEST_MIRROR_URL} ${DISTRO_CODENAME} main contrib non-free non-free-firmware
+deb ${BEST_MIRROR_URL} ${DISTRO_CODENAME}-updates main contrib non-free non-free-firmware
+deb http://security.debian.org/debian-security ${DISTRO_CODENAME}-security main contrib non-free non-free-firmware
+EOF
+        ok "Updated /etc/apt/sources.list with ${BEST_MIRROR_URL} (+ updates & security)."
+      fi
     fi
     rm -rf "$TMP_MIRROR_DIR"
   else
