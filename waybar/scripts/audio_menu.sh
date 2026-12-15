@@ -9,7 +9,7 @@ while IFS=$'\t' read -r _ name _; do
     options="${options}\n  ${name}"
 done < <(pactl list short sinks)
 
-selected=$(printf "%b" "$options" | rofi -dmenu -i -p "Audio Output")
+selected=$(printf "%b" "$options" | fuzzel --dmenu -p "Audio Output: ")
 [ -z "$selected" ] && exit 0
 
 case "$selected" in

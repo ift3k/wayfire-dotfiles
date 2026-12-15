@@ -248,8 +248,8 @@ apt_install_available \
   pipewire wireplumber pipewire-pulse pipewire-alsa libspa-0.2-bluetooth pavucontrol \
   network-manager network-manager-gnome \
   wl-clipboard grim slurp \
-  cava swaybg ddcutil mako-notifier \
-  dolphin breeze-icon-theme qt6ct \
+  cava swaybg swaylock swayidle ddcutil mako-notifier \
+  dolphin breeze-icon-theme adwaita-icon-theme qt6ct \
   mesa-vulkan-drivers libgl1-mesa-dri firmware-linux-nonfree \
   fonts-font-awesome dbus-x11
 
@@ -266,6 +266,7 @@ log "Deploying Wayfire, Waybar, Rofi, GTK, and portal dotfiles..."
 mkdir -p \
   "$HOME/.config/wayfire" \
   "$HOME/.config/waybar/scripts" \
+  "$HOME/.config/fuzzel" \
   "$HOME/.config/rofi/themes" \
   "$HOME/.config/gtk-3.0" \
   "$HOME/.config/gtk-4.0" \
@@ -277,6 +278,7 @@ cp -a "$DOTFILES_DIR/wayfire/dwindle.py" "$HOME/.config/wayfire/"
 cp -a "$DOTFILES_DIR/wayfire/start_bg.sh" "$HOME/.config/wayfire/"
 cp -a "$DOTFILES_DIR/wayfire/wallpaper_picker.sh" "$HOME/.config/wayfire/"
 cp -a "$DOTFILES_DIR/waybar/." "$HOME/.config/waybar/"
+cp -a "$DOTFILES_DIR/fuzzel/fuzzel.ini" "$HOME/.config/fuzzel/fuzzel.ini"
 cp -a "$DOTFILES_DIR/rofi/config.rasi" "$HOME/.config/rofi/config.rasi"
 cp -a "$DOTFILES_DIR/rofi/themes/glass-vivid.rasi" "$HOME/.config/rofi/themes/glass-vivid.rasi"
 cp -a "$DOTFILES_DIR/gtk-3.0/." "$HOME/.config/gtk-3.0/"

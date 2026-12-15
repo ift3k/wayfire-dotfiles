@@ -42,7 +42,7 @@ case "$1" in
         (flock -n 9 && ddcutil setvcp 10 "$nv" >/dev/null 2>&1) 9>"$LOCK" &
         ;;
     menu)
-        choice=$(printf "100%%\n80%%\n60%%\n40%%\n20%%\n10%%\n5%%\n1%%" | rofi -dmenu -i -p "Brightness")
+        choice=$(printf "100%%\n80%%\n60%%\n40%%\n20%%\n10%%\n5%%\n1%%" | fuzzel --dmenu -p "Brightness: ")
         if [ -n "$choice" ]; then
             nv="${choice%\%}"
             echo "$nv" > "$CACHE"

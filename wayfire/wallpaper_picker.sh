@@ -11,7 +11,7 @@ for f in "${files[@]}"; do
     menu+="${name}\0icon\x1f${f}\n"
 done
 
-selected=$(printf "%b" "$menu" | rofi -dmenu -i -show-icons -p "Wallpaper")
+selected=$(printf "%b" "$menu" | fuzzel --dmenu -p "Wallpaper: ")
 [ -z "$selected" ] && exit 0
 
 chosen=""

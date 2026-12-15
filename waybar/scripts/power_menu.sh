@@ -1,5 +1,5 @@
 #!/bin/bash
-choice=$(printf " Lock\n Logout\n Suspend\n Reboot\n Shutdown" | rofi -dmenu -i -p "Power")
+choice=$(printf " Lock\n Logout\n Suspend\n Reboot\n Shutdown" | fuzzel --dmenu -p "Power: ")
 case "$choice" in
     *Lock*) swaylock || loginctl lock-session ;;
     *Logout*) loginctl terminate-user "$USER" ;;
