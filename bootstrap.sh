@@ -254,7 +254,7 @@ apt_install_available \
   font-manager papirus-icon-theme librsvg2-common hicolor-icon-theme adwaita-icon-theme \
   gnome-system-monitor btop qt6-wayland \
   mesa-vulkan-drivers libgl1-mesa-dri firmware-linux-nonfree \
-  fonts-font-awesome dbus-x11
+  fonts-font-awesome fonts-noto-core fonts-noto-color-emoji fontconfig dbus-x11
 
 # Polkit agent fallback
 if apt-cache show lxpolkit >/dev/null 2>&1; then
@@ -291,6 +291,7 @@ cp -a "$DOTFILES_DIR/xdg-desktop-portal/." "$HOME/.config/xdg-desktop-portal/"
 cp -a "$DOTFILES_DIR/environment.d/10-cursor.conf" "$HOME/.config/environment.d/10-cursor.conf"
 
 chmod +x "$HOME/.config/wayfire/"*.sh "$HOME/.config/wayfire/"*.py "$HOME/.config/waybar/scripts/"* 2>/dev/null || true
+command -v fc-cache >/dev/null 2>&1 && fc-cache -f >/dev/null 2>&1 || true
 
 if command -v gsettings >/dev/null 2>&1; then
   gsettings set org.gnome.desktop.interface icon-theme 'Papirus-Dark' 2>/dev/null || true
