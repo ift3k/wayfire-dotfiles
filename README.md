@@ -87,7 +87,7 @@ flowchart LR
 | `xwayland` | X11 app compatibility |
 | `xdg-desktop-portal-wlr`, `xdg-desktop-portal-gtk` | ScreenCast/Screenshot & GTK file dialogs without 25s GNOME timeout |
 | `grim`, `slurp`, `wl-clipboard` | Screenshots & Wayland clipboard |
-| `mako-notifier`, `policykit-1-gnome` | Notifications & Polkit auth agent |
+| `mako-notifier`, `lxpolkit` | Notifications & Polkit auth agent |
 | `fonts-font-awesome` | Waybar & Rofi icon glyphs |
 
 ---
@@ -105,7 +105,7 @@ chmod +x install-wayfire.sh
 ### 2. Manual Installation (Step-by-Step)
 1. **Install packages:**
    ```bash
-   sudo apt update && sudo apt install -y wayfire wf-shell wcm waybar rofi kitty cava swaybg ddcutil xwayland xdg-desktop-portal-wlr xdg-desktop-portal-gtk grim slurp wl-clipboard mako-notifier policykit-1-gnome pavucontrol network-manager-gnome fonts-font-awesome
+   sudo apt update && sudo apt install -y wayfire wf-shell wcm waybar rofi kitty cava swaybg ddcutil xwayland xdg-desktop-portal-wlr xdg-desktop-portal-gtk grim slurp wl-clipboard mako-notifier lxpolkit pavucontrol network-manager-gnome fonts-font-awesome
    ```
 2. **Deploy configs:**
    - `wayfire/wayfire.ini` -> `~/.config/wayfire.ini`

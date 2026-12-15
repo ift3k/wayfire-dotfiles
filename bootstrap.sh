@@ -133,15 +133,16 @@ fi
 DOTFILES_DIR="$SCRIPT_DIR"
 export DEBIAN_FRONTEND=noninteractive
 
-# Helper: install only packages that exist in current APT repos
+# Helper: install only packages that have a real installable candidate in APT repos
 apt_install_available() {
   local to_install=()
-  local pkg
+  local pkg cand
   for pkg in "$@"; do
-    if apt-cache show "$pkg" >/dev/null 2>&1; then
+    cand="$(apt-cache policy "$pkg" 2>/dev/null | awk '/Candidate:/ {print $2; exit}')"
+    if [[ -n "$cand" && "$cand" != "(none)" ]]; then
       to_install+=("$pkg")
     else
-      warn "Package not in APT repos (skipping): $pkg"
+      warn "Package has no installable candidate (skipping): $pkg"
     fi
   done
   if ((${#to_install[@]} > 0)); then

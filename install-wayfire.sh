@@ -9,7 +9,7 @@ sudo apt install -y \
   wayfire wf-shell wcm \
   waybar rofi kitty cava swaybg ddcutil \
   xwayland xdg-desktop-portal-wlr xdg-desktop-portal-gtk \
-  grim slurp wl-clipboard mako-notifier policykit-1-gnome \
+  grim slurp wl-clipboard mako-notifier lxpolkit \
   pavucontrol network-manager-gnome fonts-font-awesome
 
 mkdir -p ~/.config/wayfire ~/.config/waybar/scripts ~/.config/rofi/themes \
