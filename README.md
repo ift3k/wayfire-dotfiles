@@ -15,7 +15,13 @@
 
 ## ⚡ One-Command Fresh Install Bootstrap (Debian)
 
-Run directly on a fresh Debian install:
+Run directly on a fresh Debian netinst — works logged in as **either `root` or your normal user** (even before `sudo` or `curl` is installed; auto-installs `sudo`, adds your user to the `sudo` group, and re-execs with `sg sudo` without needing to log out):
+
+```bash
+wget -qO- https://raw.githubusercontent.com/ift3k/wayfire-dotfiles/main/bootstrap.sh | bash
+```
+
+(Or with `curl` if installed:)
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/ift3k/wayfire-dotfiles/main/bootstrap.sh | bash

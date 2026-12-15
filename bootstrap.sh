@@ -45,15 +45,70 @@ log()  { printf '\n\033[1;36m==> %s\033[0m\n' "$*"; }
 warn() { printf '\033[1;33m[WARN]\033[0m %s\n' "$*" >&2; }
 ok()   { printf '\033[1;32m[OK]\033[0m %s\n' "$*"; }
 
+run_with_tty() {
+  if [[ -r /dev/tty ]]; then
+    "$@" < /dev/tty
+  else
+    "$@"
+  fi
+}
+
 if [[ "${EUID:-$(id -u)}" -eq 0 ]]; then
-  echo "Run this script as your normal user (with sudo), not as root." >&2
-  exit 1
+  log "Running as root — bootstrapping sudo and handing off to your normal user..."
+  export DEBIAN_FRONTEND=noninteractive
+  apt-get update -qq
+  apt-get install -y -qq sudo git curl wget ca-certificates
+  TARGET_USER="${TARGET_USER:-$(awk -F: '$3 >= 1000 && $3 < 65534 && $7 !~ /(nologin|false)$/ {print $1; exit}' /etc/passwd)}"
+  if [[ -z "$TARGET_USER" ]]; then
+    echo "No non-root user found. Create one first (adduser <name>) or pass TARGET_USER=<name>." >&2
+    exit 1
+  fi
+  usermod -aG sudo "$TARGET_USER"
+  TARGET_HOME="$(getent passwd "$TARGET_USER" | cut -d: -f6)"
+  if [[ -d "$TARGET_HOME/wayfire-dotfiles/.git" ]]; then
+    su - "$TARGET_USER" -c "git -C '$TARGET_HOME/wayfire-dotfiles' pull --ff-only"
+  else
+    su - "$TARGET_USER" -c "git clone '$REPO_URL' '$TARGET_HOME/wayfire-dotfiles'"
+  fi
+  ok "Added $TARGET_USER to sudo group. Launching bootstrap as $TARGET_USER..."
+  if [[ -r /dev/tty ]]; then
+    exec su - "$TARGET_USER" -c "bash '$TARGET_HOME/wayfire-dotfiles/bootstrap.sh' $(printf '%q ' "$@")" < /dev/tty
+  else
+    exec su - "$TARGET_USER" -c "bash '$TARGET_HOME/wayfire-dotfiles/bootstrap.sh' $(printf '%q ' "$@")"
+  fi
 fi
 
-# Refresh sudo upfront
-sudo -v
+# Non-root user: auto-install sudo & add user to sudo group if missing (Debian netinst with root password)
+if ! command -v sudo >/dev/null 2>&1 || ! id -nG "$USER" | grep -qw sudo; then
+  log "sudo missing or $USER not in sudo group — enter root password once to fix automatically..."
+  run_with_tty su - root -c "DEBIAN_FRONTEND=noninteractive apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq sudo git curl wget ca-certificates && usermod -aG sudo '$USER'"
+  ok "sudo installed and $USER added to sudo group."
+  # Clone now if piped, then re-exec inside 'sg sudo' so no logout/login is required
+  if [[ -z "${BASH_SOURCE[0]:-}" || ! -f "${BASH_SOURCE[0]:-}" || ! -f "$(dirname "${BASH_SOURCE[0]:-/}")/wayfire/wayfire.ini" ]]; then
+    if [[ -d "$HOME/wayfire-dotfiles/.git" ]]; then
+      git -C "$HOME/wayfire-dotfiles" pull --ff-only
+    else
+      git clone "$REPO_URL" "$HOME/wayfire-dotfiles"
+    fi
+    if [[ -r /dev/tty ]]; then
+      exec sg sudo -c "bash '$HOME/wayfire-dotfiles/bootstrap.sh' $(printf '%q ' "$@")" < /dev/tty
+    else
+      exec sg sudo -c "bash '$HOME/wayfire-dotfiles/bootstrap.sh' $(printf '%q ' "$@")"
+    fi
+  else
+    SCRIPT_SELF="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]}")"
+    if [[ -r /dev/tty ]]; then
+      exec sg sudo -c "bash '$SCRIPT_SELF' $(printf '%q ' "$@")" < /dev/tty
+    else
+      exec sg sudo -c "bash '$SCRIPT_SELF' $(printf '%q ' "$@")"
+    fi
+  fi
+fi
 
-# If piped via curl | bash, clone repo first and re-exec from local clone
+# Refresh sudo upfront (use /dev/tty so curl/wget | bash can prompt cleanly)
+run_with_tty sudo -v
+
+# If piped via curl/wget | bash, clone repo first and re-exec from local clone
 SCRIPT_DIR=""
 if [[ -n "${BASH_SOURCE[0]:-}" && -f "${BASH_SOURCE[0]}" ]]; then
   SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -68,7 +123,11 @@ if [[ -z "$SCRIPT_DIR" || ! -f "$SCRIPT_DIR/wayfire/wayfire.ini" ]]; then
   else
     git clone "$REPO_URL" "$HOME/wayfire-dotfiles"
   fi
-  exec bash "$HOME/wayfire-dotfiles/bootstrap.sh" "$@"
+  if [[ -r /dev/tty ]]; then
+    exec bash "$HOME/wayfire-dotfiles/bootstrap.sh" "$@" < /dev/tty
+  else
+    exec bash "$HOME/wayfire-dotfiles/bootstrap.sh" "$@"
+  fi
 fi
 
 DOTFILES_DIR="$SCRIPT_DIR"
