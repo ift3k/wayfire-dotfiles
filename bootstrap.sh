@@ -251,7 +251,8 @@ apt_install_available \
   cava swaybg swaylock swayidle ddcutil wlr-randr mako-notifier \
   thunar thunar-archive-plugin xarchiver gvfs gvfs-backends tumbler \
   unzip zip 7zip zstd xz-utils unrar-free \
-  font-manager adwaita-icon-theme qt6-wayland \
+  font-manager papirus-icon-theme librsvg2-common hicolor-icon-theme adwaita-icon-theme \
+  gnome-system-monitor btop qt6-wayland \
   mesa-vulkan-drivers libgl1-mesa-dri firmware-linux-nonfree \
   fonts-font-awesome dbus-x11
 
@@ -292,6 +293,8 @@ cp -a "$DOTFILES_DIR/environment.d/10-cursor.conf" "$HOME/.config/environment.d/
 chmod +x "$HOME/.config/wayfire/"*.sh "$HOME/.config/wayfire/"*.py "$HOME/.config/waybar/scripts/"* 2>/dev/null || true
 
 if command -v gsettings >/dev/null 2>&1; then
+  gsettings set org.gnome.desktop.interface icon-theme 'Papirus-Dark' 2>/dev/null || true
+  gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark' 2>/dev/null || true
   gsettings set org.gnome.desktop.interface cursor-theme 'Adwaita' 2>/dev/null || true
   gsettings set org.gnome.desktop.interface cursor-size 24 2>/dev/null || true
 fi
