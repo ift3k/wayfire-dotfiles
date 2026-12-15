@@ -29,6 +29,7 @@ tooltip label {
 #clock,
 #custom-netspeed,
 #pulseaudio,
+#custom-refresh,
 #custom-brightness,
 #custom-power {
     background-color: rgba(18, 20, 30, 0.62);
@@ -110,6 +111,10 @@ tooltip label {
     color: #f87171;
 }
 
+#custom-refresh {
+    color: #38bdf8;
+}
+
 #custom-brightness {
     color: #facc15;
 }
@@ -125,6 +130,7 @@ tooltip label {
 #clock:hover,
 #custom-netspeed:hover,
 #pulseaudio:hover,
+#custom-refresh:hover,
 #custom-brightness:hover,
 #custom-power:hover {
     background-color: rgba(38, 42, 62, 0.85);

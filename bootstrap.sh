@@ -248,7 +248,7 @@ apt_install_available \
   pipewire wireplumber pipewire-pulse pipewire-alsa libspa-0.2-bluetooth pavucontrol \
   network-manager network-manager-gnome \
   wl-clipboard grim slurp \
-  cava swaybg swaylock swayidle ddcutil mako-notifier \
+  cava swaybg swaylock swayidle ddcutil wlr-randr mako-notifier \
   dolphin breeze-icon-theme adwaita-icon-theme qt6ct \
   mesa-vulkan-drivers libgl1-mesa-dri firmware-linux-nonfree \
   fonts-font-awesome dbus-x11
@@ -276,6 +276,7 @@ mkdir -p \
 cp -a "$DOTFILES_DIR/wayfire/wayfire.ini" "$HOME/.config/wayfire.ini"
 cp -a "$DOTFILES_DIR/wayfire/dwindle.py" "$HOME/.config/wayfire/"
 cp -a "$DOTFILES_DIR/wayfire/start_bg.sh" "$HOME/.config/wayfire/"
+cp -a "$DOTFILES_DIR/wayfire/set_display.sh" "$HOME/.config/wayfire/"
 cp -a "$DOTFILES_DIR/wayfire/wallpaper_picker.sh" "$HOME/.config/wayfire/"
 cp -a "$DOTFILES_DIR/waybar/." "$HOME/.config/waybar/"
 cp -a "$DOTFILES_DIR/fuzzel/fuzzel.ini" "$HOME/.config/fuzzel/fuzzel.ini"
