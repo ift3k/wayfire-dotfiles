@@ -278,6 +278,7 @@ mkdir -p \
   "$HOME/.config/gtk-4.0" \
   "$HOME/.config/xdg-desktop-portal" \
   "$HOME/.config/environment.d" \
+  "$HOME/.config/Thunar" \
   "$HOME/.local/share/backgrounds"
 
 cp -a "$DOTFILES_DIR/wayfire/wayfire.ini" "$HOME/.config/wayfire.ini"
@@ -305,6 +306,7 @@ cp -a "$DOTFILES_DIR/gtk-3.0/." "$HOME/.config/gtk-3.0/"
 cp -a "$DOTFILES_DIR/gtk-4.0/." "$HOME/.config/gtk-4.0/"
 cp -a "$DOTFILES_DIR/xdg-desktop-portal/." "$HOME/.config/xdg-desktop-portal/"
 cp -a "$DOTFILES_DIR/environment.d/10-cursor.conf" "$HOME/.config/environment.d/10-cursor.conf"
+cp -a "$DOTFILES_DIR/Thunar/uca.xml" "$HOME/.config/Thunar/uca.xml"
 cp -a "$DOTFILES_DIR/wallpapers/default.png" "$HOME/.local/share/backgrounds/default.png"
 
 chmod +x "$HOME/.config/wayfire/"*.sh "$HOME/.config/wayfire/"*.py "$HOME/.config/waybar/scripts/"* 2>/dev/null || true
