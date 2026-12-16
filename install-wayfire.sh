@@ -8,7 +8,7 @@ sudo apt update
 sudo apt install -y \
   wayfire wf-shell wcm \
   waybar rofi kitty cava swaybg ddcutil \
-  xwayland xdg-desktop-portal-wlr xdg-desktop-portal-gtk \
+  xwayland x11-xserver-utils xdg-desktop-portal-wlr xdg-desktop-portal-gtk \
   grim slurp wl-clipboard mako-notifier lxpolkit \
   pavucontrol network-manager-gnome fonts-font-awesome
 

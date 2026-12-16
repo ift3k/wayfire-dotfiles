@@ -244,7 +244,7 @@ apt_install_available \
   wayfire wf-shell wcm \
   seatd \
   waybar foot kitty fuzzel rofi \
-  xwayland xdg-desktop-portal xdg-desktop-portal-wlr xdg-desktop-portal-gtk \
+  xwayland x11-xserver-utils xdg-desktop-portal xdg-desktop-portal-wlr xdg-desktop-portal-gtk \
   pipewire wireplumber pipewire-pulse pipewire-alsa libspa-0.2-bluetooth pavucontrol \
   network-manager network-manager-gnome \
   wl-clipboard grim slurp \
@@ -308,6 +308,11 @@ cp -a "$DOTFILES_DIR/environment.d/10-cursor.conf" "$HOME/.config/environment.d/
 cp -a "$DOTFILES_DIR/wallpapers/default.png" "$HOME/.local/share/backgrounds/default.png"
 
 chmod +x "$HOME/.config/wayfire/"*.sh "$HOME/.config/wayfire/"*.py "$HOME/.config/waybar/scripts/"* 2>/dev/null || true
+
+# Apply XWayland root access immediately if running inside an active display session
+if [[ -n "${DISPLAY:-}" ]] && command -v xhost >/dev/null 2>&1; then
+  xhost +SI:localuser:root >/dev/null 2>&1 || true
+fi
 
 # Install JetBrainsMono Nerd Font for Kitty/Rofi icons if not already installed
 if ! fc-list 2>/dev/null | grep -qi "JetBrainsMono Nerd Font"; then
