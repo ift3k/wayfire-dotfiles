@@ -252,7 +252,7 @@ apt_install_available \
   thunar thunar-archive-plugin xarchiver gvfs gvfs-backends tumbler \
   unzip zip 7zip zstd xz-utils unrar-free \
   font-manager papirus-icon-theme librsvg2-common hicolor-icon-theme adwaita-icon-theme \
-  gnome-system-monitor btop qt6-wayland \
+  gnome-system-monitor btop fastfetch qt6-wayland \
   mesa-vulkan-drivers libgl1-mesa-dri firmware-linux-nonfree \
   fonts-font-awesome fonts-noto-core fonts-noto-color-emoji fontconfig dbus-x11
 
@@ -271,6 +271,7 @@ mkdir -p \
   "$HOME/.config/waybar/scripts" \
   "$HOME/.config/fuzzel" \
   "$HOME/.config/kitty" \
+  "$HOME/.config/fastfetch" \
   "$HOME/.config/rofi/themes" \
   "$HOME/.config/gtk-3.0" \
   "$HOME/.config/gtk-4.0" \
@@ -286,6 +287,7 @@ cp -a "$DOTFILES_DIR/wayfire/wallpaper_picker.sh" "$HOME/.config/wayfire/"
 cp -a "$DOTFILES_DIR/waybar/." "$HOME/.config/waybar/"
 cp -a "$DOTFILES_DIR/fuzzel/fuzzel.ini" "$HOME/.config/fuzzel/fuzzel.ini"
 cp -a "$DOTFILES_DIR/kitty/." "$HOME/.config/kitty/"
+cp -a "$DOTFILES_DIR/fastfetch/." "$HOME/.config/fastfetch/"
 cp -a "$DOTFILES_DIR/rofi/config.rasi" "$HOME/.config/rofi/config.rasi"
 cp -a "$DOTFILES_DIR/rofi/themes/glass-vivid.rasi" "$HOME/.config/rofi/themes/glass-vivid.rasi"
 cp -a "$DOTFILES_DIR/gtk-3.0/." "$HOME/.config/gtk-3.0/"
@@ -295,6 +297,20 @@ cp -a "$DOTFILES_DIR/environment.d/10-cursor.conf" "$HOME/.config/environment.d/
 cp -a "$DOTFILES_DIR/wallpapers/default.png" "$HOME/.local/share/backgrounds/default.png"
 
 chmod +x "$HOME/.config/wayfire/"*.sh "$HOME/.config/wayfire/"*.py "$HOME/.config/waybar/scripts/"* 2>/dev/null || true
+
+# Install JetBrainsMono Nerd Font for Kitty/Rofi icons if not already installed
+if ! fc-list 2>/dev/null | grep -qi "JetBrainsMono Nerd Font"; then
+  log "Installing JetBrainsMono Nerd Font..."
+  mkdir -p "$HOME/.local/share/fonts/JetBrainsMonoNerdFont"
+  TMP_NF="$(mktemp -d)"
+  if curl -fsSL -o "$TMP_NF/JetBrainsMono.zip" "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/JetBrainsMono.zip"; then
+    unzip -oq "$TMP_NF/JetBrainsMono.zip" "*.ttf" -d "$HOME/.local/share/fonts/JetBrainsMonoNerdFont/" || true
+    ok "Installed JetBrainsMono Nerd Font."
+  else
+    warn "JetBrainsMono Nerd Font download failed."
+  fi
+  rm -rf "$TMP_NF"
+fi
 command -v fc-cache >/dev/null 2>&1 && fc-cache -f >/dev/null 2>&1 || true
 
 if command -v gsettings >/dev/null 2>&1; then
