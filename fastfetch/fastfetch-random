@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Auto-load a random Fastfetch image logo when opening Kitty
+TERM_PROGRAM="${TERM_PROGRAM:-}"
+
+if [[ "$TERM_PROGRAM" == "kitty" ]] || [[ "${TERM:-}" == "xterm-kitty" ]]; then
+    IMAGE_DIR="$HOME/.config/fastfetch/icons"
+    [[ -d "$IMAGE_DIR" ]] || IMAGE_DIR="$HOME/Pictures/Fastfetch/icons"
+    RANDOM_IMAGE="$(find "$IMAGE_DIR" -type f \( -iname "*.jpeg" -o -iname "*.jpg" -o -iname "*.png" -o -iname "*.webp" \) 2>/dev/null | shuf -n 1)"
+    if [[ -n "$RANDOM_IMAGE" ]]; then
+        fastfetch --logo "$RANDOM_IMAGE" --logo-type kitty
+    else
+        fastfetch
+    fi
+else
+    fastfetch --logo-type builtin
+fi

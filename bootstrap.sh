@@ -272,6 +272,7 @@ mkdir -p \
   "$HOME/.config/fuzzel" \
   "$HOME/.config/kitty" \
   "$HOME/.config/fastfetch" \
+  "$HOME/.local/bin" \
   "$HOME/.config/rofi/themes" \
   "$HOME/.config/gtk-3.0" \
   "$HOME/.config/gtk-4.0" \
@@ -288,6 +289,16 @@ cp -a "$DOTFILES_DIR/waybar/." "$HOME/.config/waybar/"
 cp -a "$DOTFILES_DIR/fuzzel/fuzzel.ini" "$HOME/.config/fuzzel/fuzzel.ini"
 cp -a "$DOTFILES_DIR/kitty/." "$HOME/.config/kitty/"
 cp -a "$DOTFILES_DIR/fastfetch/." "$HOME/.config/fastfetch/"
+cp -a "$DOTFILES_DIR/fastfetch/fastfetch-random" "$HOME/.local/bin/fastfetch-random"
+chmod +x "$HOME/.local/bin/fastfetch-random"
+for rc in "$HOME/.bashrc" "$HOME/.zshrc"; do
+  if [[ "$rc" == "$HOME/.bashrc" || -f "$rc" ]]; then
+    touch "$rc"
+    if ! grep -q 'fastfetch-random' "$rc"; then
+      printf '\n# Auto-run random Fastfetch logo on interactive terminal start\n[[ $- == *i* ]] && [ -x "$HOME/.local/bin/fastfetch-random" ] && "$HOME/.local/bin/fastfetch-random" 2>/dev/null\n' >> "$rc"
+    fi
+  fi
+done
 cp -a "$DOTFILES_DIR/rofi/config.rasi" "$HOME/.config/rofi/config.rasi"
 cp -a "$DOTFILES_DIR/rofi/themes/glass-vivid.rasi" "$HOME/.config/rofi/themes/glass-vivid.rasi"
 cp -a "$DOTFILES_DIR/gtk-3.0/." "$HOME/.config/gtk-3.0/"
