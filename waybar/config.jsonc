@@ -12,6 +12,7 @@
         "clock"
     ],
     "modules-right": [
+        "custom/cputemp",
         "custom/netspeed",
         "pulseaudio",
         "custom/refresh",
@@ -93,6 +94,14 @@
         "exec": "~/.config/waybar/scripts/net_speed.py",
         "tooltip": true,
         "on-click": "nm-connection-editor"
+    },
+
+    "custom/cputemp": {
+        "format": "{}",
+        "return-type": "json",
+        "exec": "~/.config/waybar/scripts/cpu_temp.py",
+        "on-click": "kitty -e btop",
+        "tooltip": true
     },
 
     "pulseaudio": {

@@ -252,7 +252,7 @@ apt_install_available \
   thunar thunar-archive-plugin xarchiver gvfs gvfs-backends tumbler \
   unzip zip 7zip zstd xz-utils unrar-free \
   font-manager papirus-icon-theme librsvg2-common hicolor-icon-theme adwaita-icon-theme \
-  gnome-system-monitor btop fastfetch qt6-wayland \
+  gnome-system-monitor btop fastfetch lm-sensors qt6-wayland \
   mesa-vulkan-drivers libgl1-mesa-dri firmware-linux-nonfree \
   fonts-font-awesome fonts-noto-core fonts-noto-color-emoji fontconfig dbus-x11
 

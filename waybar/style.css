@@ -27,6 +27,7 @@ tooltip label {
 #workspaces,
 #custom-cava,
 #clock,
+#custom-cputemp,
 #custom-netspeed,
 #pulseaudio,
 #custom-refresh,
@@ -99,6 +100,15 @@ tooltip label {
     color: #c084fc;
 }
 
+#custom-cputemp {
+    padding: 0 12px;
+}
+
+#custom-cputemp.critical {
+    border-color: rgba(251, 113, 133, 0.85);
+    background-color: rgba(127, 29, 29, 0.65);
+}
+
 #custom-netspeed {
     padding: 0 12px;
 }
@@ -128,6 +138,7 @@ tooltip label {
 
 #workspaces:hover,
 #clock:hover,
+#custom-cputemp:hover,
 #custom-netspeed:hover,
 #pulseaudio:hover,
 #custom-refresh:hover,
