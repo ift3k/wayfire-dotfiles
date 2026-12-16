@@ -270,6 +270,7 @@ mkdir -p \
   "$HOME/.config/wayfire" \
   "$HOME/.config/waybar/scripts" \
   "$HOME/.config/fuzzel" \
+  "$HOME/.config/kitty" \
   "$HOME/.config/rofi/themes" \
   "$HOME/.config/gtk-3.0" \
   "$HOME/.config/gtk-4.0" \
@@ -284,6 +285,7 @@ cp -a "$DOTFILES_DIR/wayfire/set_display.sh" "$HOME/.config/wayfire/"
 cp -a "$DOTFILES_DIR/wayfire/wallpaper_picker.sh" "$HOME/.config/wayfire/"
 cp -a "$DOTFILES_DIR/waybar/." "$HOME/.config/waybar/"
 cp -a "$DOTFILES_DIR/fuzzel/fuzzel.ini" "$HOME/.config/fuzzel/fuzzel.ini"
+cp -a "$DOTFILES_DIR/kitty/." "$HOME/.config/kitty/"
 cp -a "$DOTFILES_DIR/rofi/config.rasi" "$HOME/.config/rofi/config.rasi"
 cp -a "$DOTFILES_DIR/rofi/themes/glass-vivid.rasi" "$HOME/.config/rofi/themes/glass-vivid.rasi"
 cp -a "$DOTFILES_DIR/gtk-3.0/." "$HOME/.config/gtk-3.0/"
@@ -492,7 +494,7 @@ if [[ "$SKIP_TUNING" -eq 0 ]]; then
   # ============================================================================
   log "6/8: Tuning zram (zstd), zswap, sysctl cache bias, tmpfs /tmp, and psd..."
 
-  apt_install_available systemd-zram-generator profile-sync-daemon
+  apt_install_available systemd-zram-generator profile-sync-daemon os-prober
 
   sudo tee /etc/systemd/zram-generator.conf >/dev/null <<'EOF'
 [zram0]
@@ -501,14 +503,26 @@ compression-algorithm = zstd
 swap-priority = 100
 EOF
 
-  # Disable zswap in GRUB so it does not compete with zram
+  # Disable zswap in GRUB (no zram conflict) and enable os-prober (Windows dual-boot entry)
   if [[ -f /etc/default/grub ]]; then
+    GRUB_CHANGED=0
     if ! grep -q 'zswap.enabled=0' /etc/default/grub; then
       sudo cp -a /etc/default/grub "/etc/default/grub.bak.$(date +%Y%m%d%H%M%S)"
       sudo sed -i 's/^GRUB_CMDLINE_LINUX="\([^"]*\)"/GRUB_CMDLINE_LINUX="\1 zswap.enabled=0"/' /etc/default/grub
       sudo sed -i 's/GRUB_CMDLINE_LINUX=" /GRUB_CMDLINE_LINUX="/' /etc/default/grub
-      command -v update-grub >/dev/null 2>&1 && sudo update-grub
+      GRUB_CHANGED=1
       ok "Appended zswap.enabled=0 to GRUB_CMDLINE_LINUX."
+    fi
+    if grep -q '^#*GRUB_DISABLE_OS_PROBER=' /etc/default/grub; then
+      sudo sed -i 's/^#*GRUB_DISABLE_OS_PROBER=.*/GRUB_DISABLE_OS_PROBER=false/' /etc/default/grub
+      GRUB_CHANGED=1
+    else
+      echo 'GRUB_DISABLE_OS_PROBER=false' | sudo tee -a /etc/default/grub >/dev/null
+      GRUB_CHANGED=1
+    fi
+    if [[ "$GRUB_CHANGED" -eq 1 ]] && command -v update-grub >/dev/null 2>&1; then
+      sudo update-grub
+      ok "Updated GRUB (zswap.enabled=0 + Windows dual-boot os-prober enabled)."
     fi
   fi
 
