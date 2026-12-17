@@ -1,0 +1,35 @@
+# Glassy subtle Mako notification theme (matches Wayfire / Waybar / Rofi)
+font=JetBrainsMono Nerd Font 10
+background-color=#0e101ce0
+text-color=#f8fafc
+border-color=#38bdf8aa
+border-size=2
+border-radius=14
+padding=12,16
+margin=14
+width=320
+default-timeout=3500
+anchor=top-right
+layer=overlay
+
+[urgency=low]
+border-color=#38bdf888
+default-timeout=2000
+
+[urgency=high]
+border-color=#f38ba8ff
+default-timeout=0
+
+[app-name=workspace-toast]
+anchor=top-center
+margin=48,0,0,0
+width=300
+padding=10,16
+font=JetBrainsMono Nerd Font 11
+background-color=#0e101cd9
+text-color=#e2e8f0
+border-color=#38bdf899
+border-size=1
+border-radius=14
+default-timeout=1400
+format=<b>%s</b>\n<span alpha="75%%" size="95%%">%b</span>

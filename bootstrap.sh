@@ -248,13 +248,14 @@ apt_install_available \
   pipewire wireplumber pipewire-pulse pipewire-alsa libspa-0.2-bluetooth pavucontrol \
   network-manager network-manager-gnome \
   wl-clipboard grim slurp \
-  cava swaybg swaylock swayidle ddcutil wlr-randr mako-notifier \
+  cava swaybg swaylock swayidle ddcutil wlr-randr mako-notifier ffmpeg \
+  ibus ibus-wayland ibus-gtk3 ibus-gtk4 libglib2.0-bin dconf-cli libnotify-bin \
   thunar thunar-archive-plugin xarchiver gvfs gvfs-backends tumbler \
   unzip zip 7zip zstd xz-utils unrar-free \
   font-manager papirus-icon-theme librsvg2-common hicolor-icon-theme adwaita-icon-theme \
   gnome-system-monitor btop fastfetch lm-sensors qt6-wayland \
   mesa-vulkan-drivers libgl1-mesa-dri firmware-linux-nonfree \
-  fonts-font-awesome fonts-noto-core fonts-noto-color-emoji fontconfig dbus-x11
+  fonts-font-awesome fonts-noto-core fonts-noto-color-emoji fonts-lohit-beng-bengali fontconfig dbus-x11
 
 # Polkit agent fallback
 if apt-cache show lxpolkit >/dev/null 2>&1; then
@@ -279,13 +280,17 @@ mkdir -p \
   "$HOME/.config/xdg-desktop-portal" \
   "$HOME/.config/environment.d" \
   "$HOME/.config/Thunar" \
+  "$HOME/.config/swaylock" \
+  "$HOME/.config/mako" \
   "$HOME/.local/share/backgrounds"
 
 cp -a "$DOTFILES_DIR/wayfire/wayfire.ini" "$HOME/.config/wayfire.ini"
 cp -a "$DOTFILES_DIR/wayfire/dwindle.py" "$HOME/.config/wayfire/"
+cp -a "$DOTFILES_DIR/wayfire/focus_dir.py" "$HOME/.config/wayfire/"
 cp -a "$DOTFILES_DIR/wayfire/start_bg.sh" "$HOME/.config/wayfire/"
 cp -a "$DOTFILES_DIR/wayfire/set_display.sh" "$HOME/.config/wayfire/"
 cp -a "$DOTFILES_DIR/wayfire/wallpaper_picker.sh" "$HOME/.config/wayfire/"
+cp -a "$DOTFILES_DIR/wayfire/update_lockscreen.sh" "$HOME/.config/wayfire/"
 cp -a "$DOTFILES_DIR/waybar/." "$HOME/.config/waybar/"
 cp -a "$DOTFILES_DIR/fuzzel/fuzzel.ini" "$HOME/.config/fuzzel/fuzzel.ini"
 cp -a "$DOTFILES_DIR/kitty/." "$HOME/.config/kitty/"
@@ -302,14 +307,55 @@ for rc in "$HOME/.bashrc" "$HOME/.zshrc"; do
 done
 cp -a "$DOTFILES_DIR/rofi/config.rasi" "$HOME/.config/rofi/config.rasi"
 cp -a "$DOTFILES_DIR/rofi/themes/glass-vivid.rasi" "$HOME/.config/rofi/themes/glass-vivid.rasi"
+cp -a "$DOTFILES_DIR/rofi/themes/app-grid.rasi" "$HOME/.config/rofi/themes/app-grid.rasi"
+cp -a "$DOTFILES_DIR/rofi/themes/wallpaper-picker.rasi" "$HOME/.config/rofi/themes/wallpaper-picker.rasi"
 cp -a "$DOTFILES_DIR/gtk-3.0/." "$HOME/.config/gtk-3.0/"
 cp -a "$DOTFILES_DIR/gtk-4.0/." "$HOME/.config/gtk-4.0/"
 cp -a "$DOTFILES_DIR/xdg-desktop-portal/." "$HOME/.config/xdg-desktop-portal/"
 cp -a "$DOTFILES_DIR/environment.d/10-cursor.conf" "$HOME/.config/environment.d/10-cursor.conf"
+cp -a "$DOTFILES_DIR/environment.d/20-ibus.conf" "$HOME/.config/environment.d/20-ibus.conf"
 cp -a "$DOTFILES_DIR/Thunar/uca.xml" "$HOME/.config/Thunar/uca.xml"
+cp -a "$DOTFILES_DIR/mako/config" "$HOME/.config/mako/config"
+sed "s|@HOME@|$HOME|g" "$DOTFILES_DIR/swaylock/config" > "$HOME/.config/swaylock/config"
+cp -a "$DOTFILES_DIR/scripts/toggle-bangla.sh" "$HOME/.local/bin/toggle-bangla.sh"
+cp -a "$DOTFILES_DIR/scripts/install-bangla.sh" "$HOME/.local/bin/install-bangla.sh"
+cp -a "$DOTFILES_DIR/scripts/install-swww.sh" "$HOME/.local/bin/install-swww.sh"
 cp -a "$DOTFILES_DIR/wallpapers/default.png" "$HOME/.local/share/backgrounds/default.png"
 
-chmod +x "$HOME/.config/wayfire/"*.sh "$HOME/.config/wayfire/"*.py "$HOME/.config/waybar/scripts/"* 2>/dev/null || true
+chmod +x "$HOME/.config/wayfire/"*.sh "$HOME/.config/wayfire/"*.py "$HOME/.config/waybar/scripts/"* "$HOME/.local/bin/toggle-bangla.sh" "$HOME/.local/bin/install-bangla.sh" "$HOME/.local/bin/install-swww.sh" 2>/dev/null || true
+
+# Pre-generate frosted-glass lockscreen image from default wallpaper
+"$HOME/.config/wayfire/update_lockscreen.sh" "$HOME/.local/share/backgrounds/default.png" >/dev/null 2>&1 || true
+
+# Install OpenBangla Keyboard 2.0.0 (Avro Phonetic / Probhat / National) for Debian 13
+if ! dpkg -s openbangla-keyboard >/dev/null 2>&1; then
+  log "Installing OpenBangla Keyboard 2.0.0..."
+  TMP_OB="$(mktemp -d)"
+  if curl -fsSL -o "$TMP_OB/openbangla.deb" "https://github.com/OpenBangla/OpenBangla-Keyboard/releases/download/2.0.0/OpenBangla-Keyboard_2.0.0-debian13.deb"; then
+    sudo apt-get install -y "$TMP_OB/openbangla.deb" || warn "OpenBangla install failed; run ~/.local/bin/install-bangla.sh later."
+  else
+    warn "OpenBangla download failed; run ~/.local/bin/install-bangla.sh later."
+  fi
+  rm -rf "$TMP_OB"
+fi
+
+# Build swww v0.10.3 for smooth 60fps animated wallpaper transitions (compatible with Debian 13 rustc 1.85)
+if ! command -v swww >/dev/null 2>&1 || ! command -v swww-daemon >/dev/null 2>&1; then
+  log "Building swww v0.10.3 for smooth 60fps wallpaper transitions..."
+  apt_install_available cargo rustc pkg-config liblz4-dev libwayland-dev wayland-protocols || true
+  if command -v cargo >/dev/null 2>&1; then
+    TMP_SWWW="$(mktemp -d)"
+    if git clone --depth 1 --branch v0.10.3 https://github.com/LGFae/swww.git "$TMP_SWWW/swww" \
+      && (cd "$TMP_SWWW/swww" && cargo build --release); then
+      install -m 755 "$TMP_SWWW/swww/target/release/swww" "$HOME/.local/bin/swww"
+      install -m 755 "$TMP_SWWW/swww/target/release/swww-daemon" "$HOME/.local/bin/swww-daemon"
+      ok "Installed swww v0.10.3 to ~/.local/bin."
+    else
+      warn "swww build failed (falling back to swaybg); run ~/.local/bin/install-swww.sh later."
+    fi
+    rm -rf "$TMP_SWWW"
+  fi
+fi
 
 # Apply XWayland root access immediately if running inside an active display session
 if [[ -n "${DISPLAY:-}" ]] && command -v xhost >/dev/null 2>&1; then
@@ -336,6 +382,8 @@ if command -v gsettings >/dev/null 2>&1; then
   gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark' 2>/dev/null || true
   gsettings set org.gnome.desktop.interface cursor-theme 'Adwaita' 2>/dev/null || true
   gsettings set org.gnome.desktop.interface cursor-size 24 2>/dev/null || true
+  gsettings set org.freedesktop.ibus.general preload-engines "['xkb:us::eng', 'OpenBangla']" 2>/dev/null || true
+  gsettings set org.freedesktop.ibus.general.hotkey triggers "['<Super>space']" 2>/dev/null || true
 fi
 
 # ==============================================================================
@@ -355,6 +403,17 @@ for svc in seatd.service NetworkManager.service; do
   fi
 done
 
+IBUS_MARKER="# >>> wayfire-ibus-bangla >>>"
+IBUS_BLOCK='
+# >>> wayfire-ibus-bangla >>>
+export GTK_IM_MODULE=ibus
+export QT_IM_MODULE=ibus
+export XMODIFIERS=@im=ibus
+export GLFW_IM_MODULE=ibus
+export SDL_IM_MODULE=ibus
+# <<< wayfire-ibus-bangla <<<
+'
+
 TTY_MARKER="# >>> wayfire-tty1-autostart >>>"
 TTY_BLOCK='
 # >>> wayfire-tty1-autostart >>>
@@ -367,6 +426,10 @@ fi
 for prof in "$HOME/.profile" "$HOME/.zprofile"; do
   if [[ "$prof" == "$HOME/.profile" || -f "$prof" ]]; then
     touch "$prof"
+    if ! grep -qF "$IBUS_MARKER" "$prof"; then
+      printf '%s\n' "$IBUS_BLOCK" >> "$prof"
+      ok "Added IBus Bangla env exports to $prof"
+    fi
     if ! grep -qF "$TTY_MARKER" "$prof"; then
       printf '%s\n' "$TTY_BLOCK" >> "$prof"
       ok "Added TTY1 auto-start to $prof"
@@ -374,13 +437,18 @@ for prof in "$HOME/.profile" "$HOME/.zprofile"; do
   fi
 done
 
-# Global Wayland & Java XWayland fix (Burp Suite / Ghidra)
+# Global Wayland, IBus & Java XWayland fix (Burp Suite / Ghidra)
 ensure_etc_env 'XDG_CURRENT_DESKTOP=Wayfire'
 ensure_etc_env 'XDG_SESSION_TYPE=wayland'
 ensure_etc_env 'MOZ_ENABLE_WAYLAND=1'
 ensure_etc_env 'QT_QPA_PLATFORM=wayland;xcb'
 ensure_etc_env '_JAVA_AWT_WM_NONREPARENTING=1'
-ok "Updated /etc/environment with Wayland + Java XWayland variables."
+ensure_etc_env 'GTK_IM_MODULE=ibus'
+ensure_etc_env 'QT_IM_MODULE=ibus'
+ensure_etc_env 'XMODIFIERS=@im=ibus'
+ensure_etc_env 'GLFW_IM_MODULE=ibus'
+ensure_etc_env 'SDL_IM_MODULE=ibus'
+ok "Updated /etc/environment with Wayland + IBus + Java XWayland variables."
 
 # ==============================================================================
 # 4. Applications: Brave, Chrome, Discord, Super Productivity, RustDesk,

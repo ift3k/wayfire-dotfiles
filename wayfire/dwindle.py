@@ -3,6 +3,7 @@
 import glob
 import json
 import os
+import signal
 import socket
 import struct
 import sys
@@ -21,6 +22,9 @@ WATCH_EVENTS = {
     "view-workspace-changed",
     "output-geometry-changed",
 }
+
+FORCE_RETILE = threading.Event()
+LAST_TILED_IDS: dict[tuple[int, int, int], tuple[int, ...]] = {}
 
 
 def find_socket():
@@ -104,7 +108,8 @@ def on_current_workspace(view, out_geom):
     return ox <= cx < ox + ow and oy <= cy < oy + oh
 
 
-def retile(sock_path):
+def retile(sock_path, force=False):
+    """Tile each output's active workspace only when its window set changes or forced."""
     outputs = ipc_call(sock_path, "window-rules/list-outputs")
     views = ipc_call(sock_path, "window-rules/list-views")
     if not isinstance(outputs, list) or not isinstance(views, list):
@@ -114,6 +119,8 @@ def retile(sock_path):
         oid = out["id"]
         og = out["geometry"]
         wa = out.get("workarea", og)
+        ws = out.get("workspace", {})
+        ws_key = (oid, ws.get("x", 0), ws.get("y", 0))
         ws_views = [
             v for v in views
             if v.get("output-id") == oid
@@ -127,6 +134,12 @@ def retile(sock_path):
         ]
         # Stable order by view id (creation order)
         ws_views.sort(key=lambda v: v["id"])
+        ws_ids = tuple(v["id"] for v in ws_views)
+
+        if not force and LAST_TILED_IDS.get(ws_key) == ws_ids:
+            continue
+        LAST_TILED_IDS[ws_key] = ws_ids
+
         if not ws_views:
             continue
 
@@ -198,8 +211,27 @@ def focus_follows_mouse_loop():
         time.sleep(0.08)
 
 
+def _on_sigusr1(_signum, _frame):
+    FORCE_RETILE.set()
+
+
+def force_retile_loop():
+    """Listen for SIGUSR1 triggers to re-apply Dwindle tiling on demand."""
+    while True:
+        FORCE_RETILE.wait()
+        FORCE_RETILE.clear()
+        sock_path = find_socket()
+        if sock_path:
+            try:
+                retile(sock_path, force=True)
+            except Exception:
+                pass
+
+
 def main():
+    signal.signal(signal.SIGUSR1, _on_sigusr1)
     threading.Thread(target=focus_follows_mouse_loop, daemon=True).start()
+    threading.Thread(target=force_retile_loop, daemon=True).start()
     while True:
         sock_path = find_socket()
         if not sock_path:
@@ -213,7 +245,11 @@ def main():
                 recv_msg(s)  # initial ack
                 while True:
                     ev = recv_msg(s)
-                    if ev.get("event") in WATCH_EVENTS:
+                    ev_name = ev.get("event")
+                    if ev_name == "output-geometry-changed":
+                        LAST_TILED_IDS.clear()
+                        retile(sock_path, force=True)
+                    elif ev_name in WATCH_EVENTS:
                         retile(sock_path)
         except Exception:
             time.sleep(0.5)

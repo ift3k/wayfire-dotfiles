@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Switch Wayfire workspace 1..6 via IPC."""
+"""Switch Wayfire workspace 1..6 via IPC, with a subtle toast if already there."""
 import glob
 import json
 import os
 import socket
 import struct
+import subprocess
 import sys
 
 
@@ -45,10 +46,46 @@ def ipc_call(sock_path, method, data=None):
         return json.loads(buf.decode("utf-8"))
 
 
+def notify_already_here(ws_num: int):
+    summary = f"Workspace {ws_num}"
+    body = f"Already on workspace {ws_num}"
+    try:
+        subprocess.Popen(
+            [
+                "busctl",
+                "--user",
+                "call",
+                "org.freedesktop.Notifications",
+                "/org/freedesktop/Notifications",
+                "org.freedesktop.Notifications",
+                "Notify",
+                "susssasa{sv}i",
+                "workspace-toast",
+                "0",
+                "",
+                summary,
+                body,
+                "0",
+                "1",
+                "x-canonical-private-synchronous",
+                "s",
+                "workspace-toast",
+                "1400",
+            ],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+        )
+    except Exception:
+        pass
+
+
 def main():
     if len(sys.argv) < 2:
         return
-    idx = int(sys.argv[1]) - 1
+    ws_num = int(sys.argv[1])
+    idx = ws_num - 1
     sock = find_socket()
     if not sock:
         return
@@ -56,9 +93,15 @@ def main():
     if not isinstance(outputs, list) or not outputs:
         return
     out = outputs[0]
-    cols = out.get("workspace", {}).get("grid_width", 6)
+    ws = out.get("workspace", {})
+    cols = ws.get("grid_width", 6)
     x = idx % cols
     y = idx // cols
+
+    if ws.get("x", 0) == x and ws.get("y", 0) == y:
+        notify_already_here(ws_num)
+        return
+
     ipc_call(sock, "vswitch/set-workspace", {"x": x, "y": y, "output-id": out["id"]})
 
 
