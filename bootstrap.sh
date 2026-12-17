@@ -320,9 +320,10 @@ sed "s|@HOME@|$HOME|g" "$DOTFILES_DIR/swaylock/config" > "$HOME/.config/swaylock
 cp -a "$DOTFILES_DIR/scripts/toggle-bangla.sh" "$HOME/.local/bin/toggle-bangla.sh"
 cp -a "$DOTFILES_DIR/scripts/install-bangla.sh" "$HOME/.local/bin/install-bangla.sh"
 cp -a "$DOTFILES_DIR/scripts/install-swww.sh" "$HOME/.local/bin/install-swww.sh"
+cp -a "$DOTFILES_DIR/scripts/fix-obs-mic.sh" "$HOME/.local/bin/fix-obs-mic.sh"
 cp -a "$DOTFILES_DIR/wallpapers/default.png" "$HOME/.local/share/backgrounds/default.png"
 
-chmod +x "$HOME/.config/wayfire/"*.sh "$HOME/.config/wayfire/"*.py "$HOME/.config/waybar/scripts/"* "$HOME/.local/bin/toggle-bangla.sh" "$HOME/.local/bin/install-bangla.sh" "$HOME/.local/bin/install-swww.sh" 2>/dev/null || true
+chmod +x "$HOME/.config/wayfire/"*.sh "$HOME/.config/wayfire/"*.py "$HOME/.config/waybar/scripts/"* "$HOME/.local/bin/toggle-bangla.sh" "$HOME/.local/bin/install-bangla.sh" "$HOME/.local/bin/install-swww.sh" "$HOME/.local/bin/fix-obs-mic.sh" 2>/dev/null || true
 
 # Pre-generate frosted-glass lockscreen image from default wallpaper
 "$HOME/.config/wayfire/update_lockscreen.sh" "$HOME/.local/share/backgrounds/default.png" >/dev/null 2>&1 || true
@@ -451,8 +452,8 @@ ensure_etc_env 'SDL_IM_MODULE=ibus'
 ok "Updated /etc/environment with Wayland + IBus + Java XWayland variables."
 
 # ==============================================================================
-# 4. Applications: Brave, Chrome, Discord, Super Productivity, RustDesk,
-#    Antigravity CLI (agy), Antigravity IDE
+# 4. Applications: Brave, Chrome, OBS Studio (+ PipeWire plugins), VLC, Discord,
+#    Super Productivity, RustDesk, Antigravity CLI (agy), Antigravity IDE
 # ==============================================================================
 if [[ "$SKIP_APPS" -eq 0 ]]; then
   log "4/8: Installing browsers & desktop applications..."
@@ -490,7 +491,7 @@ EOF
   fi
 
   sudo apt-get update
-  apt_install_available brave-browser google-chrome-stable
+  apt_install_available brave-browser google-chrome-stable obs-studio obs-plugins obs-pipewire-audio-capture vlc
 
   TMP_DEB_DIR="$(mktemp -d)"
 
